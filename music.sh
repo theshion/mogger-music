@@ -1,26 +1,24 @@
 #!/bin/bash
 # Mogger Music: a Telegram music player (/play, /vplay) for group voice chats.
 #
-# Runs TgMusicBot (https://github.com/AshokShau/TgMusicBot, GPL-3.0, by Ashok Shau) as its
-# own bot in its own containers on this server; this script only downloads, configures
-# and starts it. It needs:
-#   - a second bot from @BotFather (two programs can't share one bot token)
+# Builds the bot in this repository (a modified TgMusicBot, GPL-3.0) and runs it with its
+# own MongoDB in Docker on this server. It needs:
+#   - its own bot token from @BotFather (two programs can't share one token)
 #   - API_ID / API_HASH from https://my.telegram.org (Apps)
 #   - a second Telegram account, the "assistant" that joins voice chats and plays.
 #     Use a spare account: its login is stored on this server.
 #
 #   ./music.sh setup    ask for the settings, log the assistant in, build and start
 #   ./music.sh session  log the assistant account in again (new session string)
-#   ./music.sh update   rebuild and restart with the current settings
+#   ./music.sh update   get the latest code (git pull), rebuild and restart
+#   ./music.sh restart  rebuild and restart without pulling
 #   ./music.sh logs     follow the music bot's log
 #   ./music.sh status   is it running?
 #   ./music.sh off      stop it (settings and database are kept)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-REPO=https://github.com/AshokShau/TgMusicBot
-REV=3da93617f522dbbb05321917a45a7337e7d56781  # 2026-11-18
-DIR=music           # music/.env (settings, secrets) and music/src (source checkout)
+DIR=music           # music/.env: settings and secrets (never committed, never in the image)
 ENV="$DIR/.env"
 NET=music-net
 PYROGRAM=kurigram==2.2.28  # maintained Pyrogram fork, only used to log the assistant in
@@ -124,19 +122,14 @@ start() {
       -v tgmusic-mongo:/data/db "$mongo_image" --wiredTigerCacheSizeGB 0.25 >/dev/null
   fi
 
-  if [ ! -d "$DIR/src/.git" ]; then
-    git init -q "$DIR/src"
-    git -C "$DIR/src" remote add origin "$REPO"
-  fi
-  git -C "$DIR/src" fetch -q --depth 1 origin "$REV"
-  git -C "$DIR/src" checkout -q --force FETCH_HEAD
-  echo "Building the music bot (the first build takes several minutes)..."
-  docker build -t tgmusic "$DIR/src"
+  rm -rf "$DIR/src"  # left over from older versions of this script
+  echo "Building Mogger Music (the first build takes several minutes)..."
+  docker build -t tgmusic .
   docker rm -f tgmusic >/dev/null 2>&1 || true
   docker run -d --name tgmusic --network "$NET" --restart unless-stopped --memory 1500m \
     --env-file "$ENV" tgmusic >/dev/null
   echo
-  echo "Music bot started. Check it with: ./music.sh logs"
+  echo "Mogger Music is up. Check it with: ./music.sh logs"
 }
 
 setup() {
@@ -157,10 +150,13 @@ setup() {
 
 case "${1:-}" in
   setup) setup ;;
-  session) session && echo "Run ./music.sh update to use it." ;;
-  update) start ;;
+  session) session && echo "Run ./music.sh restart to use it." ;;
+  update)
+    git pull --ff-only
+    exec ./music.sh restart ;;  # run the freshly pulled script
+  restart) start ;;
   logs) docker logs -f --tail 100 tgmusic ;;
   status) docker ps -a --filter name=tgmusic --format '{{.Names}}: {{.Status}}' ;;
   off) docker rm -f tgmusic tgmusic-mongo >/dev/null 2>&1 || true; echo "Music bot stopped (settings and database kept)." ;;
-  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" ;;
 esac

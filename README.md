@@ -1,18 +1,30 @@
+<p align="center"><img src="assets/banner.jpg" alt="Mogger Music" width="720"></p>
+
 # Mogger Music
 
-Telegram group voice chat mein gaana / video chalane wala bot — `/play`, `/vplay`.
+Group voice chat mein gaana aur video chalane wala Telegram bot: `/play`, `/vplay`, `/queue` aur baaki commands.
+Har gaane ke saath ek **now-playing card** aata hai, jisme cover, title, views, progress bar aur request karne wale ka naam hota hai.
+Card ke rang gaane ke cover se bante hain, isliye har gaane ka card alag dikhta hai.
 
-Ye repo sirf ek setup script hai: `music.sh` [TgMusicBot](https://github.com/AshokShau/TgMusicBot)
-(GPL-3.0, Ashok Shau) ko ek pinned commit par download karke Docker mein build aur start karta hai,
-apne MongoDB ke saath. Moderation bot (edit-guard-bot) se bilkul alag chalta hai.
+<p align="center"><img src="assets/preview-card.jpg" alt="now playing card" width="640"></p>
+
+## Kya naya hai (original TgMusicBot ke mukable)
+
+- **Now-playing card:** 1280×720 picture. Cover blur hokar background banta hai aur artwork gol kinaron wala tile.
+  Hindi titles bhi dikhte hain. Telegram file ya bina cover wale gaane par gradient tile aur pehla akshar aata hai.
+- **Naya player panel:** `⏸ pause · ⏭ skip · ⏹ stop`, phir `🔇 mute · 📜 queue · 💾 save`.
+  Buttons rangeen hain (Telegram button styles). `📜 queue` dabane par popup mein next gaane dikhte hain.
+- **Naye messages:** chhote, lowercase, Gen Z style, jaise "🎧 now vibing", "➕ queued up", "⏹ session ended".
+- **Naya `/start`, `/help`, `/queue`, `/settings` aur `/ping`.**
+- Saare command names wahi hain: `/play /p /vplay /v /fplay /skip /pause /resume /stop /end /queue /loop /seek /remove /mute /settings ...`
 
 ## Kya chahiye
 
-1. **Bot token** — @BotFather se Mogger Music ka token.
-2. **API_ID / API_HASH** — https://my.telegram.org → API development tools.
-3. **Assistant account** — ek *spare* Telegram account. Yahi voice chat join karke bajata hai.
-   Login VPS par hi hota hai (OTP); session string kisi third-party bot se mat banwao.
-4. **OWNER_ID** — apni numeric Telegram id (@userinfobot).
+1. **Bot token:** @BotFather se Mogger Music ka token.
+2. **API_ID / API_HASH:** https://my.telegram.org → API development tools.
+3. **Assistant account:** ek *spare* Telegram account. Wahi voice chat join karke gaana bajata hai.
+   Login VPS pe hi hota hai (OTP se). Session string kisi third-party bot se mat banwana.
+4. **OWNER_ID:** apni numeric Telegram id (@userinfobot se).
 5. VPS par Docker.
 
 ## Setup
@@ -22,30 +34,48 @@ git clone https://github.com/theshion/mogger-music ~/mogger-music
 cd ~/mogger-music && ./music.sh setup
 ```
 
-Script sab ek-ek karke poochti hai (secret wali values screen par nahi dikhti), assistant ka
-login karwati hai, phir build karke start karti hai. Pehla build 5–10 minute.
+Script ek-ek karke sab poochti hai (secret values screen pe nahi dikhti), phir assistant ka login karwati hai, aur build karke start kar deti hai.
+Pehla build 5–10 minute leta hai.
 
-Paste kaam na kare to `nano music/.env` mein `API_HASH=...` aur `TOKEN=...` likh do aur
-`./music.sh setup` dobara chalao — jo values save hain wo dobara nahi poochi jaati.
+Paste kaam na kare to `nano music/.env` mein `API_HASH=...` aur `TOKEN=...` likh do, phir `./music.sh setup` dobara chalao.
+Jo values pehle se save hain, wo dobara nahi poochi jaati.
 
-Phir bot ko group mein admin banao ("Invite users" ke saath), voice chat start karo,
-`/play song ka naam` ya `/vplay ...` bhejo.
+Phir bot ko group mein admin banao ("Invite users" permission ke saath), voice chat start karo, aur `/play song ka naam` bhejo.
 
-## Commands
+## Commands (VPS)
 
 ```bash
 ./music.sh setup     # pehli baar: sab poochna, assistant login, build, start
+./music.sh update    # naya code (git pull) + build + restart
+./music.sh restart   # bina pull ke build + restart
 ./music.sh session   # assistant account ka login dobara
-./music.sh update    # dobara build + restart
 ./music.sh logs      # live logs
 ./music.sh status    # chal raha hai ya nahi
-./music.sh off       # band (settings aur database rehte hain)
+./music.sh off       # band karo (settings aur database rehte hain)
 ```
+
+## Settings (`music/.env`)
+
+| Variable | Default | Matlab |
+| --- | --- | --- |
+| `NOW_PLAYING_CARD` | `true` | `false` = card ki jagah sirf text (bahut chhote server ke liye) |
+| `ENABLE_VPLAY` | `true` | `/vplay` (video) on/off |
+| `AUTO_LEAVE` | `true` | khaali VC se assistant nikal jaata hai |
+| `SONG_DURATION_LIMIT` | `3600` | ek gaana zyada se zyada kitne second ka ho |
+| `SUPPORT_CHANNEL` / `SUPPORT_GROUP` | — | `/start` pe "updates" / "support" buttons (khaali = button nahi dikhega) |
+| `START_IMG` | repo ka banner | `/start` wali photo ka link |
+| `COOKIES_URL` | — | YouTube block kare tab (sirf throwaway Google account ki cookies) |
+
+Baaki saari settings `sample.env` mein hain.
 
 ## Notes
 
-- Sab secrets `music/.env` mein (sirf root padh sakta hai, git mein nahi jaata).
-- Video (`/vplay`) CPU khaata hai; chhote VPS par audio zyada smooth.
-- YouTube VPS IPs ko kabhi block karta hai — tab `COOKIES_URL` chahiye. Sirf throwaway Google
-  account ki cookies, aur kabhi commit mat karna.
-- MongoDB container `tgmusic-mongo` (768 MB tak), bot `tgmusic` (1.5 GB tak).
+- Saare secrets `music/.env` mein rehte hain. Sirf root unhe padh sakta hai, wo git mein nahi jaate aur Docker image mein bhi nahi.
+- Video (`/vplay`) CPU khaata hai, isliye chhote VPS pe audio zyada smooth chalega.
+- Card banane mein ~0.3 second lagta hai. Cover YouTube se aata hai, aur na mile to gradient card banta hai.
+- Card ka design `internal/thumb/` mein hai, saare messages `internal/ui/texts.go` mein, aur buttons `internal/utils/buttons.go` mein.
+
+## License & credits
+
+Mogger Music, [TgMusicBot](https://github.com/AshokShau/TgMusicBot) (© Ashok Shau) ka modified version hai,
+aur **GNU GPL v3** ke under hai (dekho `LICENSE` aur `NOTICE.md`). Fonts: Unbounded, Outfit, Noto Sans Devanagari (SIL OFL 1.1).
