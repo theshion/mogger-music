@@ -39,7 +39,7 @@ func settingsHandler(c *td.Client, m *td.Message) error {
 		return td.EndGroups
 	}
 	if _, err := db.Instance.GetCleanSettings(chatID); err != nil {
-		_, _ = m.ReplyText(c, "Unable to load settings. Please try again later.", nil)
+		_, _ = m.ReplyText(c, "😵 couldn't load settings, try again in a bit", nil)
 		return td.EndGroups
 	}
 	var err error
@@ -61,7 +61,7 @@ func settingsHandler(c *td.Client, m *td.Message) error {
 		return nil
 	}
 
-	text := fmt.Sprintf("<u><b>%s settings</b></u>\n\nClick the buttons below to change this chat's current settings.",
+	text := fmt.Sprintf("⚙️ <b>settings</b> · %s\n\n<i>tap a value to flip it</i>",
 		html.EscapeString(chat.Title))
 
 	_, err = m.ReplyText(c, text, &td.SendMessageOpts{ReplyMarkup: cleanSettingsKeyboard(chatID, playModeStr, getAdminMode, cmdDelete, language, autoplay), ParseMode: td.ParseModeHTML})
@@ -77,7 +77,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 
 	chat, err := c.GetChat(chatID)
 	if err != nil || !messaging.IsGroup(chat) {
-		return cb.Answer(c, "These settings are available only in groups.", &td.CallbackAnswerOpts{ShowAlert: true})
+		return cb.Answer(c, "⚙️ settings only work in groups", &td.CallbackAnswerOpts{ShowAlert: true})
 	}
 	if accessErr := cache.SettingsAccess(c, chatID, cb.SenderUserId, "main"); accessErr != nil {
 		return cb.Answer(c, accessErr.Error(), &td.CallbackAnswerOpts{ShowAlert: true})
@@ -85,12 +85,12 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 
 	data := cb.DataString()
 	if data == "settings_main" {
-		return cb.Answer(c, "Update your chat settings", nil)
+		return cb.Answer(c, "⚙️ tap the value on the right to change it", nil)
 	}
 
 	parts := strings.Split(data, "_")
 	if len(parts) < 2 || parts[0] != "settings" {
-		return cb.Answer(c, "Invalid settings button. Open /settings again.", nil)
+		return cb.Answer(c, "🤔 old button — open /settings again", nil)
 	}
 	settingType := parts[1]
 	if accessErr := cache.SettingsAccess(c, chatID, cb.SenderUserId, settingType); accessErr != nil {
@@ -98,7 +98,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 	}
 	_, err = db.Instance.GetCleanSettings(chatID)
 	if err != nil {
-		return cb.Answer(c, "Unable to load settings. Try again later.", nil)
+		return cb.Answer(c, "😵 couldn't load settings, try again in a bit", nil)
 	}
 	if settingType == "autodelete" || settingType == "silent" || settingType == "timer" {
 		value, parseErr := parseCleanCallback(data)
@@ -117,14 +117,14 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 			err = db.Instance.SetAutoDeleteMinutes(chatID, value)
 		}
 	} else if len(parts) != 2 {
-		return cb.Answer(c, "This settings button is outdated. Open /settings again.", &td.CallbackAnswerOpts{ShowAlert: true})
+		return cb.Answer(c, "🤔 old button — open /settings again", &td.CallbackAnswerOpts{ShowAlert: true})
 	} else {
 		switch settingType {
 		case "delete":
 			cmdDelete := db.Instance.GetCmdDelete(chatID)
 			if !cmdDelete {
 				if !cache.BotCanDeleteCommands(c, chatID) {
-					_ = cb.Answer(c, "I don't have permission to delete messages in this chat.", &td.CallbackAnswerOpts{ShowAlert: true})
+					_ = cb.Answer(c, "🙅 i need the delete messages permission for that", &td.CallbackAnswerOpts{ShowAlert: true})
 					return nil
 				}
 				err = db.Instance.SetCmdDelete(chatID, true)
@@ -143,20 +143,20 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 			err = db.Instance.SetAdminMode(chatID, newMode)
 		case "autoplay":
 			if !cache.ChatCache.IsActive(chatID) {
-				_ = cb.Answer(c, "Bot is not streaming.", &td.CallbackAnswerOpts{ShowAlert: true})
+				_ = cb.Answer(c, "😶 nothing's playing rn", &td.CallbackAnswerOpts{ShowAlert: true})
 				return nil
 			}
 			autoplay := cache.ChatCache.GetAutoplay(chatID)
 			cache.ChatCache.SetAutoplay(chatID, !autoplay)
 		case "lang":
-			return cb.Answer(c, "Language selection is not yet implemented via this menu.", &td.CallbackAnswerOpts{ShowAlert: true})
+			return cb.Answer(c, "🗣 more languages soon™", &td.CallbackAnswerOpts{ShowAlert: true})
 		default:
-			return cb.Answer(c, "Unknown setting", &td.CallbackAnswerOpts{ShowAlert: true})
+			return cb.Answer(c, "🤔 unknown setting", &td.CallbackAnswerOpts{ShowAlert: true})
 		}
 
 	}
 	if err != nil {
-		return cb.Answer(c, "Unable to save settings. Please try again.", &td.CallbackAnswerOpts{ShowAlert: true})
+		return cb.Answer(c, "😵 couldn't save that, try again", &td.CallbackAnswerOpts{ShowAlert: true})
 	}
 
 	getPlayMode := db.Instance.GetPlayMode(chatID)
@@ -175,7 +175,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 		return nil
 	}
 
-	text := fmt.Sprintf("<u><b>%s settings</b></u>\n\nClick the buttons below to change this chat's current settings.",
+	text := fmt.Sprintf("⚙️ <b>settings</b> · %s\n\n<i>tap a value to flip it</i>",
 		html.EscapeString(chat.Title))
 
 	_, err = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: cleanSettingsKeyboard(chatID, playModeStr, getAdminMode, cmdDelete, language, autoplay), ParseMode: td.ParseModeHTML})
@@ -183,7 +183,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 		return err
 	}
 
-	_ = cb.Answer(c, "Settings updated", nil)
+	_ = cb.Answer(c, "✅ saved", nil)
 	return nil
 }
 
@@ -221,9 +221,9 @@ func cleanSettingsKeyboard(chatID int64, playMode, adminMode string, cmdDelete b
 	}
 	state := func(on bool) string {
 		if on {
-			return "ON"
+			return "on ✅"
 		}
-		return "OFF"
+		return "off ❌"
 	}
 	next := func(on bool) int {
 		if on {
@@ -232,19 +232,19 @@ func cleanSettingsKeyboard(chatID int64, playMode, adminMode string, cmdDelete b
 		return 1
 	}
 	rows := [][]td.InlineKeyboardButton{
-		{button("Auto-delete: "+state(settings.AutoDelete), fmt.Sprintf("settings_autodelete_%d", next(settings.AutoDelete)))},
-		{button(fmt.Sprintf("Delete after: %d minutes", settings.Minutes), "settings_main")},
+		{button("🧹 auto-delete my msgs: "+state(settings.AutoDelete), fmt.Sprintf("settings_autodelete_%d", next(settings.AutoDelete)))},
+		{button(fmt.Sprintf("⏲ after %d min", settings.Minutes), "settings_main")},
 	}
 	var timers []td.InlineKeyboardButton
 	for minutes := 2; minutes <= 7; minutes++ {
 		label := strconv.Itoa(minutes)
 		if minutes == settings.Minutes {
-			label = "✓ " + label
+			label = "• " + label + " •"
 		}
 		timers = append(timers, button(label, fmt.Sprintf("settings_timer_%d", minutes)))
 	}
 
-	rows = append(rows, timers, []td.InlineKeyboardButton{button("Silent mode: "+state(settings.Silent), fmt.Sprintf("settings_silent_%d", next(settings.Silent)))})
+	rows = append(rows, timers, []td.InlineKeyboardButton{button("🤫 silent mode: "+state(settings.Silent), fmt.Sprintf("settings_silent_%d", next(settings.Silent)))})
 	keyboard.Rows = append(rows, keyboard.Rows...)
 	return keyboard
 }

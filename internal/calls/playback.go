@@ -14,11 +14,11 @@ import (
 	"ashokshau/tgmusic/internal/disk"
 	"ashokshau/tgmusic/internal/downloader"
 	"ashokshau/tgmusic/internal/messaging"
+	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"context"
 	"errors"
 	"fmt"
-	"html"
 	"log/slog"
 	"strings"
 
@@ -209,7 +209,7 @@ func (c *TelegramCalls) prepareTrackDownload(bot *td.Client, song *utils.PlayerC
 		err = errors.New("download returned no file")
 	}
 	if err != nil {
-		_, _ = reply.EditText(bot, "⚠️ Download failed. Skipping track...", nil)
+		_, _ = reply.EditText(bot, "⚠️ <b>couldn't load that one</b> · skipping to the next…", &td.EditMessageTextOpts{ParseMode: "HTML"})
 		return err
 	}
 
@@ -247,12 +247,12 @@ func (c *TelegramCalls) PlayNext(bot *td.Client, chatID int64, quiet ...bool) er
 
 func (c *TelegramCalls) handleNoSong(bot *td.Client, chatID int64, quiet ...bool) error {
 	_ = c.Stop(chatID, false)
-	_, _ = messaging.Send(bot, chatID, "🎵 Queue finished. Add more songs with /play.", nil, len(quiet) > 0 && quiet[0])
+	_, _ = messaging.Send(bot, chatID, ui.QueueDone, &td.SendMessageOpts{ParseMode: "HTML"}, len(quiet) > 0 && quiet[0])
 	return nil
 }
 
 func (c *TelegramCalls) playTrack(bot *td.Client, chatID int64, song *utils.PlayerCache, quiet ...bool) error {
-	reply, err := bot.SendMessage(chatID, fmt.Sprintf("Downloading %s...", song.Name), nil)
+	reply, err := bot.SendMessage(chatID, ui.Downloading(song.Name), &td.SendMessageOpts{ParseMode: "HTML"})
 	if err != nil {
 		slog.Info("[playTrack] Failed to send message", "error", err)
 		return err
@@ -276,23 +276,8 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 		song.Duration = utils.GetMediaDuration(song.FilePath)
 	}
 
-	text := fmt.Sprintf(
-		"<u><b>| Started streaming</b></u>\n\n<b>Title:</b> <a href='%s'>%s</a>\n\n<b>Duration:</b> %s min\n<b>Requested by:</b> %s",
-		html.EscapeString(song.URL),
-		html.EscapeString(song.Name),
-		utils.SecToMin(song.Duration),
-		html.EscapeString(song.User),
-	)
-
-	_, err := messaging.FinishProgress(bot, reply, text, &td.EditMessageTextOpts{
-		ReplyMarkup:           utils.ControlButtons("play"),
-		ParseMode:             "HTML",
-		DisableWebPagePreview: true,
-	}, song.Silent || (len(quiet) > 0 && quiet[0]))
-
-	if err != nil {
-		slog.Info("[playTrack] Failed to edit message", "error", err)
-		return nil
+	if err := ui.NowPlayingMessage(bot, reply, chatID, song, song.Silent || (len(quiet) > 0 && quiet[0])); err != nil {
+		slog.Info("[playTrack] Failed to send the player", "error", err)
 	}
 
 	return nil

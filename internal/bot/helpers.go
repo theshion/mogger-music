@@ -9,6 +9,7 @@
 package bot
 
 import (
+	"ashokshau/tgmusic/internal/ui"
 	"errors"
 	"strings"
 	"unicode/utf16"
@@ -131,9 +132,7 @@ func coalesce(a, b string) string {
 	return b
 }
 
+// truncate shortens s to max characters (rune-safe, so Hindi titles stay intact).
 func truncate(s string, max int) string {
-	if len(s) <= max {
-		return s
-	}
-	return s[:max]
+	return ui.Short(s, max)
 }

@@ -4,6 +4,7 @@
  *
  * Licensed under GNU GPL v3
  * See https://github.com/AshokShau/TgMusicBot
+ * Modified for Mogger Music (defaults, card option).
  */
 
 package config
@@ -24,9 +25,10 @@ const (
 	defaultAPIURL         = "https://api.onegrab.fun"
 	defaultService        = "youtube"
 	defaultDownloadsDir   = "downloads"
-	defaultSupportGroup   = "https://t.me/FallenSupport"
-	defaultSupportChannel = "https://t.me/FallenProjects"
-	defaultStartImage     = "https://i.pinimg.com/736x/0d/f4/65/0df465d1e98239ecb6283400605fc813.jpg"
+	defaultSupportGroup   = ""
+	defaultSupportChannel = ""
+	defaultStartImage     = "https://raw.githubusercontent.com/theshion/mogger-music/main/assets/banner.jpg"
+	defaultSourceURL      = "https://github.com/theshion/mogger-music"
 	defaultMaxFileSize    = int64(500 * 1024 * 1024)
 	defaultSongDuration   = int32(3600)
 	defaultSessionType    = "pyrogram"
@@ -65,6 +67,10 @@ var (
 	SupportGroup   = getEnv("SUPPORT_GROUP", defaultSupportGroup)
 	SupportChannel = getEnv("SUPPORT_CHANNEL", defaultSupportChannel)
 	StartImg       = getEnv("START_IMG", defaultStartImage)
+	SourceURL      = getEnv("SOURCE_URL", defaultSourceURL)
+
+	// Mogger Music: send a picture card with every track (false = text only).
+	NowPlayingCards = getEnvBool("NOW_PLAYING_CARD", true)
 
 	AutoLeave           = getEnvBool("AUTO_LEAVE", defaultAutoLeave)
 	EnableVideoPlayback = getEnvBool("ENABLE_VPLAY", defaultVideoPlayback)

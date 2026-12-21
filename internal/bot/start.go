@@ -4,6 +4,7 @@
  *
  *  Licensed under GNU GPL v3
  *  See https://github.com/AshokShau/TgMusicBot
+ *  Modified for Mogger Music (new texts).
  */
 
 package bot
@@ -12,6 +13,7 @@ import (
 	"ashokshau/tgmusic/internal/config"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
+	"html"
 	"runtime"
 	"time"
 
@@ -23,24 +25,46 @@ func pingHandler(c *td.Client, m *td.Message) error {
 
 	start := time.Now()
 
-	msg, err := m.ReplyText(c, "Pinging… please wait…", nil)
+	msg, err := m.ReplyText(c, "🏓 pinging…", nil)
 	if err != nil {
 		return err
 	}
 
 	latency := time.Since(start).Milliseconds()
 	uptime := getFormattedDuration(time.Since(startTime))
+	mood := "smooth af ✨"
+	switch {
+	case latency > 1500:
+		mood = "kinda laggy rn 🐢"
+	case latency > 600:
+		mood = "doing okay 👌"
+	}
 
 	response := fmt.Sprintf(
-		"<b>📊 System Performance Metrics</b>\n\n"+
-			"<b>Bot Latency:</b> <code>%d ms</code>\n"+
-			"<b>Uptime:</b> <code>%s</code>\n"+
-			"<b>Go Routines:</b> <code>%d</code>\n",
-		latency, uptime, runtime.NumGoroutine(),
+		"🏓 <b>pong!</b> · %s\n\n"+
+			"<blockquote>⚡ latency  <code>%d ms</code>\n"+
+			"⏳ uptime   <code>%s</code>\n"+
+			"🧵 routines <code>%d</code></blockquote>",
+		mood, latency, uptime, runtime.NumGoroutine(),
 	)
 
 	_, err = msg.EditText(c, response, &td.EditMessageTextOpts{ParseMode: "HTML"})
 	return err
+}
+
+// welcomeHTML is the private-chat home screen (also used by the help menu's home button).
+func welcomeHTML(name, botName string) string {
+	return fmt.Sprintf(
+		"<img src=\"%s\"/>\n"+
+			"<h3>yo %s 👋</h3>\n"+
+			"<p><b>%s</b> is your gc's aux cord — music and video, straight into the voice chat.</p>\n\n"+
+			"<p>🎧 <code>/play</code> a song · 🎬 <code>/vplay</code> a video · 📜 <code>/queue</code> to see what's next</p>\n\n"+
+			"<p><i>youtube, spotify, jiosaavn, apple music, soundcloud & more. no cap.</i></p>\n\n"+
+			"<p>add me to your group, make me admin, start a vc and drop a /play 🔥</p>",
+		config.StartImg,
+		html.EscapeString(name),
+		html.EscapeString(botName),
+	)
 }
 
 func startHandler(c *td.Client, m *td.Message) error {
@@ -50,20 +74,9 @@ func startHandler(c *td.Client, m *td.Message) error {
 	deleteCmd(c, m)
 
 	if m.IsPrivate() {
-		response := fmt.Sprintf(
-			"<img src=\"%s\"/>\n"+
-				"<h3>Welcome, %s!</h3>\n"+
-				"<p><b>%s</b> lets you stream high-quality music and video directly in Telegram voice and video chats.</p>\n\n"+
-				"<p><b>Supported platforms:</b> YouTube, Spotify, Apple Music, SoundCloud, Deezer, Twitch, and many more.</p>\n\n"+
-				"<p>Use the buttons below to add the bot to your group or explore the available commands.</p>",
-			config.StartImg,
-			firstName(c, m),
-			c.Me().FirstName,
-		)
-
 		richMessage := &td.InputRichMessage{
 			Source: &td.RichMessageSourceHtml{
-				Text: response,
+				Text: welcomeHTML(firstName(c, m), c.Me().FirstName),
 			},
 		}
 
@@ -76,14 +89,11 @@ func startHandler(c *td.Client, m *td.Message) error {
 
 	uptime := getFormattedDuration(time.Since(startTime))
 	htmlText := fmt.Sprintf(
-		"<h3>%s is ready!</h3>\n"+
-			"<p><b>Uptime:</b> <code>%s</code></p>\n"+
-			"<p><i>A feature-rich music bot for your group video chats. Play your favorite tracks seamlessly.</i></p>\n\n"+
-			"<p><tg-button type=\"url\" url=\"%s\">Updates</tg-button> <tg-button type=\"url\" url=\"%s\">Group</tg-button></p>",
-		c.Me().FirstName,
+		"<h3>🎧 %s is up</h3>\n"+
+			"<p>online for <code>%s</code> · ready when you are</p>\n\n"+
+			"<p>start a voice chat and send <code>/play song name</code> — or <code>/vplay</code> for video.</p>",
+		html.EscapeString(c.Me().FirstName),
 		uptime,
-		config.SupportChannel,
-		config.SupportGroup,
 	)
 
 	richMessage := &td.InputRichMessage{
@@ -92,6 +102,6 @@ func startHandler(c *td.Client, m *td.Message) error {
 		},
 	}
 
-	_, err := m.ReplyRichMessage(c, richMessage, nil)
+	_, err := m.ReplyRichMessage(c, richMessage, &td.SendMessageOpts{ReplyMarkup: utils.SupportKeyboard()})
 	return err
 }

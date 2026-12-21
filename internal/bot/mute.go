@@ -11,8 +11,7 @@ package bot
 import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/calls"
-	"ashokshau/tgmusic/internal/messaging"
-	"ashokshau/tgmusic/internal/utils"
+	"ashokshau/tgmusic/internal/ui"
 	"fmt"
 
 	td "github.com/AshokShau/gotdbot"
@@ -29,17 +28,16 @@ func muteHandler(c *td.Client, m *td.Message) error {
 
 	chatID := m.ChatId
 	if !cache.ChatCache.IsActive(chatID) {
-		_, err := m.ReplyText(c, "There is no active playback in the video chat.", nil)
+		_, err := m.ReplyText(c, ui.NoPlayback, nil)
 		return err
 	}
 
 	if _, err := calls.Calls.Mute(chatID); err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("Failed to mute the playback: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("😵 couldn't mute: %s", err.Error()), nil)
 		return err
 	}
 
-	_, err := messaging.Reply(c, m, fmt.Sprintf("Playback has been muted by %s.", firstName(c, m)), &td.SendMessageOpts{ReplyMarkup: utils.ControlButtons("mute")})
-	return err
+	return panelReply(c, m, ui.Muted, "mute")
 }
 
 func unmuteHandler(c *td.Client, m *td.Message) error {
@@ -53,15 +51,14 @@ func unmuteHandler(c *td.Client, m *td.Message) error {
 
 	chatID := m.ChatId
 	if !cache.ChatCache.IsActive(chatID) {
-		_, err := m.ReplyText(c, "There is no active playback in the video chat.", nil)
+		_, err := m.ReplyText(c, ui.NoPlayback, nil)
 		return err
 	}
 
 	if _, err := calls.Calls.Unmute(chatID); err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("Failed to unmute the playback: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("😵 couldn't unmute: %s", err.Error()), nil)
 		return err
 	}
 
-	_, err := messaging.Reply(c, m, fmt.Sprintf("Playback has been unmuted by %s.", firstName(c, m)), &td.SendMessageOpts{ReplyMarkup: utils.ControlButtons("unmute")})
-	return err
+	return panelReply(c, m, ui.Unmuted, "unmute")
 }

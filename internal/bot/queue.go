@@ -12,10 +12,9 @@ import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/calls"
 	"ashokshau/tgmusic/internal/messaging"
-	"ashokshau/tgmusic/internal/utils"
+	"ashokshau/tgmusic/internal/ui"
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 
 	td "github.com/AshokShau/gotdbot"
@@ -30,83 +29,54 @@ func queueHandler(c *td.Client, m *td.Message) error {
 
 	chat, err := c.GetChat(chatID)
 	if err != nil {
-		_, _ = m.ReplyText(c, "Error fetching chat information.", nil)
+		_, _ = m.ReplyText(c, "😵 couldn't load this chat", nil)
 		return nil
 	}
 
 	queue := cache.ChatCache.GetQueue(chatID)
-	if len(queue) == 0 {
-		_, _ = m.ReplyText(c, "The queue is empty.", nil)
-		return nil
-	}
-
-	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "The bot is not streaming in the video chat.", nil)
+	if len(queue) == 0 || !cache.ChatCache.IsActive(chatID) {
+		_, _ = m.ReplyText(c, ui.NoPlayback, nil)
 		return nil
 	}
 
 	current := queue[0]
-	playedTime, _ := calls.Calls.PlayedTime(chatID)
+	played := int32(0)
+	if t, err := calls.Calls.PlayedTime(chatID); err == nil && t > 0 && t < math.MaxInt32 {
+		played = int32(t)
+	}
 
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("<b>Queue for %s</b>\n\n", chat.Title))
-
-	b.WriteString("<b>Now Playing:</b>\n")
-	b.WriteString(fmt.Sprintf("• <b>Title:</b> <code>%s</code>\n", truncate(current.Name, 45)))
-	b.WriteString(fmt.Sprintf("• <b>By:</b> %s\n", current.User))
-	b.WriteString(fmt.Sprintf("• <b>Duration:</b> %s min\n", utils.SecToMin(current.Duration)))
-	b.WriteString("• <b>Loop:</b> ")
+	fmt.Fprintf(&b, "📜 <b>the queue</b> · %s\n\n", ui.Esc(ui.Short(chat.Title, 40)))
+	b.WriteString("🎧 <b>now vibing</b>\n<blockquote>")
+	fmt.Fprintf(&b, "<b>%s</b>\n", ui.Esc(truncate(current.Name, 60)))
+	fmt.Fprintf(&b, "%s <code>%s / %s</code>", ui.Bar(played, current.Duration, 10), ui.Dur(played), ui.Dur(current.Duration))
 	if current.Loop > 0 {
-		b.WriteString("On\n")
-	} else {
-		b.WriteString("Off\n")
+		fmt.Fprintf(&b, " · 🔁 x%d", current.Loop)
 	}
-	b.WriteString("• <b>Progress:</b> ")
-	if playedTime > 0 && playedTime < math.MaxInt {
-		b.WriteString(utils.SecToMin(int32(playedTime)))
-	} else {
-		b.WriteString("0:00")
-	}
-	b.WriteString(" min\n")
+	fmt.Fprintf(&b, "\n🙋 %s</blockquote>", ui.Esc(current.User))
 
 	if len(queue) > 1 {
-		b.WriteString(fmt.Sprintf("\n<b>Next Up (%d):</b>\n", len(queue)-1))
-
+		var total int32
+		for _, song := range queue[1:] {
+			total += song.Duration
+		}
+		fmt.Fprintf(&b, "\n⏭ <b>up next</b> · %d tracks · <code>%s</code>\n<blockquote expandable>", len(queue)-1, ui.Dur(total))
 		for i, song := range queue[1:] {
 			if i >= 14 {
+				fmt.Fprintf(&b, "…and %d more", len(queue)-15)
 				break
 			}
-			b.WriteString(strconv.Itoa(i + 1))
-			b.WriteString(". <code>")
-			b.WriteString(truncate(song.Name, 45))
-			b.WriteString("</code> | ")
-			b.WriteString(utils.SecToMin(song.Duration))
-			b.WriteString(" min\n")
+			fmt.Fprintf(&b, "<b>%d.</b> %s · <code>%s</code>\n", i+1, ui.Esc(truncate(song.Name, 45)), ui.Dur(song.Duration))
 		}
-
-		if len(queue) > 15 {
-			b.WriteString(fmt.Sprintf("...and %d more tracks\n", len(queue)-15))
-		}
+		b.WriteString("</blockquote>")
+	} else {
+		b.WriteString("\n<i>nothing after this one — /play to keep it going</i>")
 	}
-
-	b.WriteString(fmt.Sprintf("\n<b>Total:</b> %d tracks", len(queue)))
 
 	text := b.String()
 	if len(text) > 4096 {
-		var sb strings.Builder
-		progress := "0:00"
-		if playedTime > 0 && playedTime < math.MaxInt {
-			progress = utils.SecToMin(int32(int(playedTime)))
-		}
-		sb.WriteString(fmt.Sprintf(
-			"<b>Queue for %s</b>\n\n<b>Now Playing:</b>\n• <code>%s</code>\n• %s/%s min\n\n<b>Total:</b> %d tracks",
-			chat.Title,
-			truncate(current.Name, 45),
-			progress,
-			utils.SecToMin(current.Duration),
-			len(queue),
-		))
-		text = sb.String()
+		text = fmt.Sprintf("📜 <b>the queue</b>\n\n🎧 %s\n<code>%s / %s</code>\n\n%d tracks in total",
+			ui.Esc(truncate(current.Name, 45)), ui.Dur(played), ui.Dur(current.Duration), len(queue))
 	}
 
 	_, err = messaging.Reply(c, m, text, replyOpts)

@@ -12,7 +12,7 @@ import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/calls"
 	"ashokshau/tgmusic/internal/messaging"
-	"fmt"
+	"ashokshau/tgmusic/internal/ui"
 
 	td "github.com/AshokShau/gotdbot"
 )
@@ -24,11 +24,11 @@ func stopHandler(c *td.Client, m *td.Message) error {
 
 	chatID := m.ChatId
 	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "The bot isn't streaming in the video chat.", nil)
+		_, _ = m.ReplyText(c, ui.NoPlayback, nil)
 		return nil
 	}
 
 	_ = calls.Calls.Stop(chatID, false)
-	_, _ = messaging.Reply(c, m, fmt.Sprintf("<b>Stream ended by</b> %s", firstName(c, m)), replyOpts)
+	_, _ = messaging.Reply(c, m, ui.Stopped(firstName(c, m)), replyOpts)
 	return nil
 }

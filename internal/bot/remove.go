@@ -11,6 +11,7 @@ package bot
 import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/messaging"
+	"ashokshau/tgmusic/internal/ui"
 	"fmt"
 	"sort"
 	"strconv"
@@ -27,19 +28,19 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if !cache.ChatCache.IsActive(chatID) {
-		_, _ = m.ReplyText(c, "The bot is not streaming in the video chat.", nil)
+		_, _ = m.ReplyText(c, ui.NoPlayback, nil)
 		return nil
 	}
 
 	queue := cache.ChatCache.GetQueue(chatID)
 	if len(queue) == 0 {
-		_, _ = m.ReplyText(c, "The queue is currently empty.", nil)
+		_, _ = m.ReplyText(c, "📜 queue's empty", nil)
 		return nil
 	}
 
 	args := Args(m)
 	if args == "" {
-		_, _ = m.ReplyText(c, "<b>Usage:</b> <code>/remove [track number or range]</code>\n\nExamples:\n- <code>/remove 1</code> (removes track #1)\n- <code>/remove 1-5</code> (removes tracks 1 to 5)\n- <code>/remove 1,3,5</code> (removes tracks 1, 3, and 5)", replyOpts)
+		_, _ = m.ReplyText(c, "🗑 <b>remove from queue</b>\n\n<code>/remove 2</code> · track #2\n<code>/remove 2-5</code> · tracks 2 to 5\n<code>/remove 1,3</code> · tracks 1 and 3\n<i>numbers are from /queue</i>", replyOpts)
 		return nil
 	}
 
@@ -76,7 +77,7 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(tracksToRemove) == 0 {
-		_, _ = m.ReplyText(c, "Please provide a valid track number or range.", nil)
+		_, _ = m.ReplyText(c, "🔢 use numbers from /queue, like <code>/remove 2</code>", replyOpts)
 		return nil
 	}
 
@@ -90,7 +91,7 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(sortedTracks) == 0 {
-		_, _ = m.ReplyText(c, "No valid tracks to remove.", nil)
+		_, _ = m.ReplyText(c, "🤷 none of those are in the queue", nil)
 		return nil
 	}
 
@@ -104,9 +105,9 @@ func removeHandler(c *td.Client, m *td.Message) error {
 
 	var err error
 	if len(sortedTracks) == 1 {
-		_, err = messaging.Reply(c, m, fmt.Sprintf("Track #%d has been removed by %s.", sortedTracks[0], firstName(c, m)), replyOpts)
+		_, err = messaging.Reply(c, m, fmt.Sprintf("🗑 <b>removed #%d</b> · by %s", sortedTracks[0], ui.Esc(firstName(c, m))), replyOpts)
 	} else {
-		_, err = messaging.Reply(c, m, fmt.Sprintf("%d tracks have been removed by %s.", len(sortedTracks), firstName(c, m)), replyOpts)
+		_, err = messaging.Reply(c, m, fmt.Sprintf("🗑 <b>removed %d tracks</b> · by %s", len(sortedTracks), ui.Esc(firstName(c, m))), replyOpts)
 	}
 
 	return err

@@ -9,9 +9,9 @@
 package bot
 
 import (
-	"ashokshau/tgmusic/internal/config"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
+	"html"
 	"strings"
 
 	td "github.com/AshokShau/gotdbot"
@@ -28,126 +28,127 @@ func getHelpCategories() map[string]struct {
 		Markup  *td.ReplyMarkupInlineKeyboard
 	}{
 		"help_user": {
-			Title: "User Commands",
-			Content: `<p>Commands available to all members of the chat.</p>
+			Title: "🎧 for everyone",
+			Content: `<p>anyone in the gc can use these.</p>
 
 <details open>
-  <summary>Playback</summary>
+  <summary>▶️ play stuff</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/play [song]</code></td><td>Play music from YouTube, Spotify, SoundCloud, and other supported platforms.</td></tr>
-    <tr><td><code>/play</code> without arguments</td><td>When the group is idle, an administrator can play up to 10 songs from their Telegram profile.</td></tr>
-    <tr><td><code>/mix [song]</code></td><td>Create a mix playlist of related songs from supported platforms.</td></tr>
-    <tr><td><code>/vplay [song]</code></td><td>Play a video in the group video chat.</td></tr>
-    <tr><td><code>/splay</code>, <code>/svplay</code>, <code>/sfplay</code>, <code>/sfvplay</code></td><td>Play with final success messages hidden; progress and errors stay visible.</td></tr>
-    <tr><td><code>/sskip</code>, <code>/sstop</code>, <code>/spause</code>, <code>/sresume</code></td><td>Run playback controls silently. Add an s prefix to other supported playback commands for the same behavior.</td></tr>
-    <tr><td><code>/fplay [song]</code></td><td>Play a track immediately, skipping the current queue.</td></tr>
-    <tr><td><code>/fvplay [song]</code></td><td>Play a video immediately, skipping the current queue.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/play [song]</code></td><td>play a song — name, link, or reply to an audio/video. short: <code>/p</code></td></tr>
+    <tr><td><code>/play</code> alone</td><td>admins: plays up to 10 songs from your telegram profile when the vc is idle</td></tr>
+    <tr><td><code>/mix [song]</code></td><td>queue a whole mix of songs like this one</td></tr>
+    <tr><td><code>/vplay [song]</code></td><td>stream the video into the vc. short: <code>/v</code></td></tr>
+    <tr><td><code>/splay</code>, <code>/svplay</code>, <code>/sfplay</code>, <code>/sfvplay</code></td><td>silent mode — plays without the "now vibing" message (errors still show)</td></tr>
+    <tr><td><code>/sskip</code>, <code>/sstop</code>, <code>/spause</code>, <code>/sresume</code></td><td>same controls, no reply. put an <b>s</b> in front of any playback command</td></tr>
+    <tr><td><code>/fplay [song]</code></td><td>admins: play it right now, cutting the line</td></tr>
+    <tr><td><code>/fvplay [song]</code></td><td>admins: same, but video</td></tr>
   </table>
 </details>
 
 <details>
-  <summary>General</summary>
+  <summary>✨ general</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/start</code></td><td>Start the bot or verify that it is online.</td></tr>
-    <tr><td><code>/help</code></td><td>Open the interactive help menu.</td></tr>
-    <tr><td><code>/ping</code></td><td>Display the bot's response time and system information.</td></tr>
-    <tr><td><code>/privacy</code></td><td>View the bot's privacy policy.</td></tr>
-    <tr><td><code>/queue</code></td><td>Display the current playback queue.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/start</code></td><td>check i'm alive</td></tr>
+    <tr><td><code>/help</code></td><td>this menu</td></tr>
+    <tr><td><code>/ping</code></td><td>how fast i'm responding</td></tr>
+    <tr><td><code>/privacy</code></td><td>what data i keep</td></tr>
+    <tr><td><code>/queue</code></td><td>what's playing + what's next</td></tr>
   </table>
 </details>`,
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_admin": {
-			Title: "Admin Commands",
-			Content: `<p>Commands available to chat administrators and authorized users.</p>
+			Title: "🛡 for admins",
+			Content: `<p>group admins and people they /auth.</p>
 
 <details open>
-  <summary>Playback Control</summary>
+  <summary>🎛 controls</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/skip</code></td><td>Skip the currently playing track.</td></tr>
-    <tr><td><code>/pause</code></td><td>Pause playback.</td></tr>
-    <tr><td><code>/resume</code></td><td>Resume playback.</td></tr>
-    <tr><td><code>/seek [seconds]</code></td><td>Jump to a specific position in the current track.</td></tr>
-    <tr><td><code>/mute</code></td><td>Mute the voice chat audio.</td></tr>
-    <tr><td><code>/unmute</code></td><td>Unmute the voice chat audio.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/skip</code></td><td>next song pls</td></tr>
+    <tr><td><code>/pause</code></td><td>hold up</td></tr>
+    <tr><td><code>/resume</code></td><td>and we're back</td></tr>
+    <tr><td><code>/stop</code>, <code>/end</code></td><td>end the session and clear the queue</td></tr>
+    <tr><td><code>/seek [seconds]</code></td><td>jump ahead in the song</td></tr>
+    <tr><td><code>/mute</code></td><td>shh (keeps playing silently)</td></tr>
+    <tr><td><code>/unmute</code></td><td>volume back</td></tr>
   </table>
 </details>
 
 <details>
-  <summary>Queue & Access</summary>
+  <summary>📜 queue & access</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/remove [index]</code></td><td>Remove a track from the queue by its position.</td></tr>
-    <tr><td><code>/loop [0-10]</code></td><td>Repeat the current track the specified number of times.</td></tr>
-    <tr><td><code>/auth</code></td><td>Authorize a user to use administrator commands.</td></tr>
-    <tr><td><code>/unauth</code></td><td>Remove a user's authorization.</td></tr>
-    <tr><td><code>/authlist</code></td><td>Show all authorized users in the current chat.</td></tr>
-    <tr><td><code>/join [link]</code></td><td>Join the assistant account to the group (creates link if omitted).</td></tr>
-    <tr><td><code>/reload</code></td><td>Refresh administrator and invite link cache.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/remove [number]</code></td><td>kick a song out of the queue</td></tr>
+    <tr><td><code>/loop [0-10]</code></td><td>put the current song on repeat</td></tr>
+    <tr><td><code>/auth</code></td><td>(reply) let someone use admin controls</td></tr>
+    <tr><td><code>/unauth</code></td><td>take that back</td></tr>
+    <tr><td><code>/authlist</code></td><td>who's authorized here</td></tr>
+    <tr><td><code>/join [link]</code></td><td>bring the assistant into the group</td></tr>
+    <tr><td><code>/reload</code></td><td>refresh the admin list (after promoting someone)</td></tr>
   </table>
 </details>`,
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_devs": {
-			Title: "Developer Commands",
-			Content: `<p>Commands intended for bot developers and maintainers.</p>
+			Title: "🧑‍💻 for devs",
+			Content: `<p>bot owner and devs only.</p>
 
 <details open>
-  <summary>System</summary>
+  <summary>⚙️ system</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/stats</code></td><td>Display bot, hosting, and database statistics.</td></tr>
-    <tr><td><code>/av</code></td><td>List all active voice and video chats.</td></tr>
-    <tr><td><code>/clearass</code></td><td>Disconnect and clear all active assistant clients.</td></tr>
-    <tr><td><code>/leaveall</code></td><td>Disconnect assistants from every active chat.</td></tr>
-    <tr><td><code>/logger</code></td><td>View the current logging configuration.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/stats</code></td><td>bot, server and db stats</td></tr>
+    <tr><td><code>/av</code></td><td>every vc i'm in right now</td></tr>
+    <tr><td><code>/clearass</code></td><td>reset every assistant</td></tr>
+    <tr><td><code>/leaveall</code></td><td>leave every vc</td></tr>
+    <tr><td><code>/logger</code></td><td>log settings</td></tr>
   </table>
 </details>`,
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_owner": {
-			Title: "Chat Owner Commands",
-			Content: `<p>Configuration options available to the chat owner.</p>
+			Title: "👑 for the owner",
+			Content: `<p>the group owner runs the show.</p>
 
 <details open>
-  <summary>Chat Settings</summary>
+  <summary>⚙️ settings</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/settings</code></td><td>Manage chat settings, including play mode, administrator mode, command deletion, bot-message auto-delete (2–7 minutes), silent mode, and language preferences.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/settings</code></td><td>who can /play, who can control, auto-delete, silent mode, autoplay, language</td></tr>
   </table>
 </details>`,
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_playlist": {
-			Title: "Playlist Commands",
-			Content: `<p>Create, organize, and manage your personal playlists.</p>
+			Title: "📂 playlists",
+			Content: `<p>your own playlists — tap 💾 save on the player to add the current song.</p>
 
 <details open>
-  <summary>Playlist Management</summary>
+  <summary>📂 manage</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/createplaylist</code></td><td>Create a new playlist.</td></tr>
-    <tr><td><code>/deleteplaylist</code></td><td>Delete one of your playlists.</td></tr>
-    <tr><td><code>/addtoplaylist</code></td><td>Add a track to a playlist.</td></tr>
-    <tr><td><code>/removefromplaylist</code></td><td>Remove a track from a playlist.</td></tr>
-    <tr><td><code>/playlistinfo</code></td><td>Display information about a playlist.</td></tr>
-    <tr><td><code>/myplaylists</code></td><td>List all of your playlists.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/createplaylist</code></td><td>make a new playlist</td></tr>
+    <tr><td><code>/deleteplaylist</code></td><td>delete one of yours</td></tr>
+    <tr><td><code>/addtoplaylist</code></td><td>add a song to it</td></tr>
+    <tr><td><code>/removefromplaylist</code></td><td>take a song out</td></tr>
+    <tr><td><code>/playlistinfo</code></td><td>see what's inside</td></tr>
+    <tr><td><code>/myplaylists</code></td><td>all your playlists</td></tr>
   </table>
 </details>`,
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_autoplay": {
-			Title: "Autoplay Commands",
-			Content: `<p>Automatically continue playback with recommended tracks.</p>
+			Title: "♾ autoplay",
+			Content: `<p>queue ran out? i'll keep the vibe going with similar songs.</p>
 
 <details open>
-  <summary>Autoplay</summary>
+  <summary>♾ autoplay</summary>
   <table bordered striped>
-    <tr><th>Command</th><th>Description</th></tr>
-    <tr><td><code>/autoplay</code></td><td>Enable or disable autoplay. When enabled, recommended tracks are automatically queued when playback ends.</td></tr>
+    <tr><th>command</th><th>what it does</th></tr>
+    <tr><td><code>/autoplay</code></td><td>turn it on or off for this group</td></tr>
   </table>
 </details>`,
 			Markup: utils.BackHelpMenuKeyboard(),
@@ -160,20 +161,18 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 
 	user, err := c.GetUser(cb.SenderUserId)
 	if err != nil {
-		user = &td.User{FirstName: "User", Id: cb.SenderUserId}
+		user = &td.User{FirstName: "there", Id: cb.SenderUserId}
 	}
 
 	helpCategories := getHelpCategories()
 
 	if strings.Contains(data, "help_all") {
-		_ = cb.Answer(c, "Opening help menu...", nil)
+		_ = cb.Answer(c, "📖 commands", nil)
 		response := fmt.Sprintf(
-			"<h3>Welcome, %s!</h3>\n"+
-				"<p><b>%s</b> is a fast, reliable, and feature-rich music bot for Telegram voice and video chats.</p>\n\n"+
-				"<p><b>Supported platforms:</b> YouTube, Spotify, Apple Music, SoundCloud, Deezer, Twitch, and many more.</p>\n\n"+
-				"<p>Select a category below to browse the available commands.</p>",
-			user.FirstName,
-			c.Me().FirstName,
+			"<h3>📖 the commands</h3>\n"+
+				"<p>hey %s — pick a menu below.</p>\n\n"+
+				"<p>quick start: start a voice chat, then <code>/play song name</code> 🎧</p>",
+			html.EscapeString(user.FirstName),
 		)
 
 		richMessage := &td.InputRichMessage{
@@ -186,18 +185,9 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	}
 
 	if strings.Contains(data, "help_back") {
-		_ = cb.Answer(c, "Returning to main menu...", nil)
+		_ = cb.Answer(c, "🏠 home", nil)
 
-		response := fmt.Sprintf(
-			"<img src=\"%s\"/>\n"+
-				"<h3>Welcome, %s!</h3>\n"+
-				"<p><b>%s</b> lets you stream high-quality music and video directly in Telegram voice and video chats.</p>\n\n"+
-				"<p><b>Supported platforms:</b> YouTube, Spotify, Apple Music, SoundCloud, Deezer, Twitch, and many more.</p>\n\n"+
-				"<p>Use the buttons below to add the bot to your group or explore the available commands.</p>",
-			config.StartImg,
-			user.FirstName,
-			c.Me().FirstName,
-		)
+		response := welcomeHTML(user.FirstName, c.Me().FirstName)
 
 		richMessage := &td.InputRichMessage{
 			Source: &td.RichMessageSourceHtml{
@@ -210,7 +200,7 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 
 	if category, ok := helpCategories[data]; ok {
 		_ = cb.Answer(c, category.Title, nil)
-		response := fmt.Sprintf("<h3>%s</h3>\n\n%s\n\n<i>Use the buttons below to go back.</i>", category.Title, category.Content)
+		response := fmt.Sprintf("<h3>%s</h3>\n\n%s", category.Title, category.Content)
 		richMessage := &td.InputRichMessage{
 			Source: &td.RichMessageSourceHtml{
 				Text: response,
@@ -220,6 +210,6 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		return nil
 	}
 
-	_ = cb.Answer(c, "Unknown help category.", &td.CallbackAnswerOpts{ShowAlert: true})
+	_ = cb.Answer(c, "🤔 that menu doesn't exist", &td.CallbackAnswerOpts{ShowAlert: true})
 	return nil
 }

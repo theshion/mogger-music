@@ -12,9 +12,9 @@ import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/calls"
 	"ashokshau/tgmusic/internal/db"
+	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
-	"html"
 	"strings"
 
 	td "github.com/AshokShau/gotdbot"
@@ -22,121 +22,111 @@ import (
 
 func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	data := cb.DataString()
+	chatID := cb.ChatId
+
+	// Anyone may peek at the queue; it changes nothing.
+	if data == "play_queue" {
+		_ = cb.Answer(c, ui.QueuePopup(cache.ChatCache.GetQueue(chatID)), &td.CallbackAnswerOpts{ShowAlert: true})
+		return nil
+	}
+
 	if !adminModeCB(c, cb) {
 		return td.EndGroups
 	}
 
-	chatID := cb.ChatId
 	user, err := c.GetUser(cb.SenderUserId)
 	if err != nil {
-		user = &td.User{FirstName: "Unknown", Id: cb.SenderUserId}
+		user = &td.User{FirstName: "someone", Id: cb.SenderUserId}
+	}
+	idle := func() {
+		_ = cb.Answer(c, ui.NoPlayback, nil)
+		_ = ui.EditPanel(c, chatID, cb.MessageId, "💤 <b>nothing playing</b> · /play to start the vibe", utils.ControlButtons(""))
 	}
 
 	if !cache.ChatCache.IsActive(chatID) {
-		text := "There is no active playback."
-		_ = cb.Answer(c, text, nil)
-		_, _ = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons(""), ParseMode: "HTML", DisableWebPagePreview: true})
+		idle()
 		return nil
 	}
 
 	currentTrack := cache.ChatCache.GetPlayingTrack(chatID)
 	if currentTrack == nil {
-		_ = cb.Answer(c, "There is no active playback.", nil)
-		_, _ = cb.EditMessageText(c, "There is no active playback.", &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons(""), ParseMode: "HTML", DisableWebPagePreview: true})
+		idle()
 		return nil
 	}
 
-	buildTrackMessage := func(status, emoji string) string {
-		escURL := html.EscapeString(currentTrack.URL)
-		escName := html.EscapeString(currentTrack.Name)
-		escUser := html.EscapeString(currentTrack.User)
-		return fmt.Sprintf("%s <b>%s</b>\n\n<b>Track:</b> <a href='%s'>%s</a>\n<b>Duration:</b> %s\n<b>Requested by:</b> %s",
-			emoji, status,
-			escURL, escName,
-			utils.SecToMin(currentTrack.Duration),
-			escUser,
-		)
+	panel := func(status, mode string) {
+		_ = ui.EditPanel(c, chatID, cb.MessageId, ui.NowPlaying(currentTrack, status, user.FirstName), utils.ControlButtons(mode))
+	}
+	fail := func(what string) {
+		_ = cb.Answer(c, "😵 couldn't "+what+" rn, try again", &td.CallbackAnswerOpts{ShowAlert: true})
 	}
 
 	switch {
 	case strings.Contains(data, "play_skip"):
 		if err := calls.Calls.PlayNext(c, chatID); err != nil {
-			_ = cb.Answer(c, "Unable to skip the current track.", nil)
-			_, _ = cb.EditMessageText(c, "Unable to skip the current track.", &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons(""), ParseMode: "HTML", DisableWebPagePreview: true})
+			fail("skip")
 			return nil
 		}
-		_ = cb.Answer(c, "Track skipped.", nil)
+		_ = cb.Answer(c, "⏭ skipped", nil)
 		_ = c.DeleteMessages(chatID, []int64{cb.MessageId}, &td.DeleteMessagesOpts{Revoke: true})
 		return nil
 
 	case strings.Contains(data, "play_stop"):
 		if err := calls.Calls.Stop(chatID, false); err != nil {
-			_ = cb.Answer(c, "Unable to stop playback.", nil)
-			_, _ = cb.EditMessageText(c, "Unable to stop playback.", &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons(""), ParseMode: "HTML", DisableWebPagePreview: true})
+			fail("stop")
 			return nil
 		}
-
-		msg := fmt.Sprintf("<b>Playback stopped.</b>\nRequested by: %s", html.EscapeString(user.FirstName))
-		_ = cb.Answer(c, "Playback stopped.", nil)
-		_, err := cb.EditMessageText(c, msg, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons(""), ParseMode: "HTML", DisableWebPagePreview: true})
-		return err
+		_ = cb.Answer(c, "⏹ session ended", nil)
+		return ui.EditPanel(c, chatID, cb.MessageId, ui.Stopped(user.FirstName), utils.ControlButtons(""))
 
 	case strings.Contains(data, "play_pause"):
 		if _, err = calls.Calls.Pause(chatID); err != nil {
-			_ = cb.Answer(c, "Unable to pause playback.", nil)
-			_, _ = cb.EditMessageText(c, "Unable to pause playback.", &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons(""), ParseMode: "HTML", DisableWebPagePreview: true})
+			fail("pause")
 			return nil
 		}
-		_ = cb.Answer(c, "Playback paused.", nil)
-		text := buildTrackMessage("Paused", "⏸") + fmt.Sprintf("\n\nPaused by %s", html.EscapeString(user.FirstName))
-		_, _ = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("pause"), ParseMode: "HTML", DisableWebPagePreview: true})
+		_ = cb.Answer(c, "⏸ paused", nil)
+		panel(ui.Paused, "pause")
 		return nil
 
 	case strings.Contains(data, "play_resume"):
 		if _, err := calls.Calls.Resume(chatID); err != nil {
-			_ = cb.Answer(c, "Unable to resume playback.", nil)
-			_, _ = cb.EditMessageText(c, "Unable to resume playback.", &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("pause"), ParseMode: "HTML", DisableWebPagePreview: true})
+			fail("resume")
 			return nil
 		}
-		_ = cb.Answer(c, "Playback resumed.", nil)
-		text := buildTrackMessage("Now Playing", "▶") + fmt.Sprintf("\n\nResumed by %s", html.EscapeString(user.FirstName))
-		_, _ = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("resume"), ParseMode: "HTML", DisableWebPagePreview: true})
-		return nil
-
-	case strings.Contains(data, "play_mute"):
-		if _, err := calls.Calls.Mute(chatID); err != nil {
-			_ = cb.Answer(c, "Unable to mute playback.", nil)
-			_, _ = cb.EditMessageText(c, "Unable to mute playback.", &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("mute"), ParseMode: "HTML", DisableWebPagePreview: true})
-			return nil
-		}
-		_ = cb.Answer(c, "Playback muted.", nil)
-		text := buildTrackMessage("Muted", "🔇") + fmt.Sprintf("\n\nMuted by %s", html.EscapeString(user.FirstName))
-		_, _ = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("mute"), ParseMode: "HTML", DisableWebPagePreview: true})
+		_ = cb.Answer(c, "▶️ back on", nil)
+		panel(ui.Resumed, "resume")
 		return nil
 
 	case strings.Contains(data, "play_unmute"):
 		if _, err := calls.Calls.Unmute(chatID); err != nil {
-			_ = cb.Answer(c, "Unable to unmute playback.", nil)
-			_, _ = cb.EditMessageText(c, "Unable to unmute playback.", &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("unmute"), ParseMode: "HTML"})
+			fail("unmute")
 			return nil
 		}
-		_ = cb.Answer(c, "Playback unmuted.", nil)
-		text := buildTrackMessage("Now Playing", "▶") + fmt.Sprintf("\n\nUnmuted by %s", html.EscapeString(user.FirstName))
-		_, _ = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("unmute"), DisableWebPagePreview: true})
+		_ = cb.Answer(c, "🔊 unmuted", nil)
+		panel(ui.Unmuted, "unmute")
+		return nil
+
+	case strings.Contains(data, "play_mute"):
+		if _, err := calls.Calls.Mute(chatID); err != nil {
+			fail("mute")
+			return nil
+		}
+		_ = cb.Answer(c, "🔇 muted", nil)
+		panel(ui.Muted, "mute")
 		return nil
 
 	case strings.Contains(data, "play_add_to_list"):
 		playlists, err := db.Instance.GetUserPlaylists(cb.SenderUserId)
 		if err != nil {
-			_ = cb.Answer(c, "Unable to fetch playlists.", nil)
+			_ = cb.Answer(c, "😵 couldn't open your playlists", nil)
 			return nil
 		}
 
 		var playlistID string
 		if len(playlists) == 0 {
-			playlistID, err = db.Instance.CreatePlaylist("My Playlist (TgMusic)", cb.SenderUserId)
+			playlistID, err = db.Instance.CreatePlaylist("saved from the vc 💾", cb.SenderUserId)
 			if err != nil {
-				_ = cb.Answer(c, "Unable to create playlist.", nil)
+				_ = cb.Answer(c, "😵 couldn't make a playlist for you", nil)
 				return nil
 			}
 		} else {
@@ -153,17 +143,17 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 
 		err = db.Instance.AddSongToPlaylist(playlistID, song)
 		if err != nil {
-			_ = cb.Answer(c, "Unable to add track to playlist.", nil)
+			_ = cb.Answer(c, "😵 couldn't save that one", nil)
 			return nil
 		}
 
 		playlist, err := db.Instance.GetPlaylist(playlistID)
 		if err != nil {
-			_ = cb.Answer(c, "Playlist not found.", nil)
+			_ = cb.Answer(c, "📂 playlist not found", nil)
 			return nil
 		}
 
-		_ = cb.Answer(c, fmt.Sprintf("Track \"%s\" added to playlist \"%s\".", song.Name, playlist.Name), nil)
+		_ = cb.Answer(c, fmt.Sprintf("💾 saved to \"%s\" · /myplaylists", ui.Short(playlist.Name, 40)), nil)
 		return nil
 
 	case strings.HasPrefix(data, "play_now_"):
@@ -178,13 +168,13 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 			}
 		}
 		if ok := cache.ChatCache.MoveTrackToFront(chatID, trackID); !ok {
-			_ = cb.Answer(c, "Track not found in queue.", nil)
+			_ = cb.Answer(c, "🤷 that track left the queue already", nil)
 			return nil
 		}
 
-		_ = cb.Answer(c, "Playing now.", nil)
+		_ = cb.Answer(c, "▶️ playing it now", nil)
 		if err = calls.Calls.PlayNext(c, chatID); err != nil {
-			_ = cb.Answer(c, "Unable to play the track.", nil)
+			_ = cb.Answer(c, "😵 couldn't play that one", nil)
 			return nil
 		}
 
@@ -192,8 +182,7 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		return nil
 	}
 
-	text := buildTrackMessage("Now Playing", "▶")
-	_, _ = cb.EditMessageText(c, text, &td.EditMessageTextOpts{ReplyMarkup: utils.ControlButtons("resume"), ParseMode: "HTML", DisableWebPagePreview: true})
+	panel(ui.Playing, "play")
 	return nil
 }
 
@@ -201,7 +190,7 @@ func vcPlayHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	data := cb.DataString()
 
 	if strings.Contains(data, "vcplay_close") {
-		_ = cb.Answer(c, "Closing panel.", nil)
+		_ = cb.Answer(c, "✕ closed", nil)
 		_ = c.DeleteMessages(cb.ChatId, []int64{cb.MessageId}, &td.DeleteMessagesOpts{Revoke: true})
 		return nil
 	}

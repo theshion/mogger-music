@@ -11,6 +11,7 @@ package bot
 import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/messaging"
+	"ashokshau/tgmusic/internal/ui"
 	"fmt"
 	"strconv"
 
@@ -25,24 +26,24 @@ func loopHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if !cache.ChatCache.IsActive(chatID) {
-		_, err := m.ReplyText(c, "There is no active playback in the video chat.", nil)
+		_, err := m.ReplyText(c, ui.NoPlayback, nil)
 		return err
 	}
 
 	args := Args(m)
 	if args == "" {
-		_, err := m.ReplyText(c, "<b>Loop Control</b>\n\n<b>Usage:</b> <code>/loop [count]</code>\n0 to disable looping\n1-10 to set the number of repeats", &td.SendMessageOpts{ParseMode: "HTML"})
+		_, err := m.ReplyText(c, "🔁 <b>loop it</b>\n\n<code>/loop 3</code> · play this one 3 more times (max 10)\n<code>/loop 0</code> · stop looping", &td.SendMessageOpts{ParseMode: "HTML"})
 		return err
 	}
 
 	argsInt, err := strconv.Atoi(args)
 	if err != nil {
-		_, _ = m.ReplyText(c, "Invalid loop value. Please provide a number between 0 and 10.", nil)
+		_, _ = m.ReplyText(c, "🔢 give me a number from 0 to 10", nil)
 		return nil
 	}
 
 	if argsInt < 0 || argsInt > 10 {
-		_, err = m.ReplyText(c, "Loop count must be between 0 and 10.", nil)
+		_, err = m.ReplyText(c, "🔢 give me a number from 0 to 10", nil)
 		return err
 	}
 
@@ -50,11 +51,11 @@ func loopHandler(c *td.Client, m *td.Message) error {
 
 	var action string
 	if argsInt == 0 {
-		action = "Looping has been disabled"
+		action = "🔁 <b>loop off</b>"
 	} else {
-		action = fmt.Sprintf("Looping has been set to %d time(s)", argsInt)
+		action = fmt.Sprintf("🔁 <b>on repeat</b> · %d more time(s)", argsInt)
 	}
 
-	_, err = messaging.Reply(c, m, fmt.Sprintf("%s.\nChanged by: %s", action, firstName(c, m)), nil)
+	_, err = messaging.Reply(c, m, fmt.Sprintf("%s\n<i>set by %s</i>", action, ui.Esc(firstName(c, m))), replyOpts)
 	return err
 }

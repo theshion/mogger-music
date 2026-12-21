@@ -22,10 +22,10 @@ func checkBotAdmin(c *td.Client, chatID int64, replyErr func(msg string)) bool {
 	botStatus, err := cache.GetUserAdmin(c, chatID, c.Me().Id, false)
 	if err != nil {
 		if strings.Contains(err.Error(), "is not an administrator in chat") {
-			replyErr("Bot is not an administrator in this chat. Please promote the bot with invite users permission.")
+			replyErr("🛡 make me admin first (with the invite users permission) and try again")
 		} else {
 			c.Logger.Warn("GetUserAdmin error", "error", err)
-			replyErr("Unable to verify bot administrator status.")
+			replyErr("😵 couldn't check my admin rights — try /reload")
 		}
 		return false
 	}
@@ -35,12 +35,12 @@ func checkBotAdmin(c *td.Client, chatID int64, replyErr func(msg string)) bool {
 		return true
 	case *td.ChatMemberStatusAdministrator:
 		if s.Rights == nil || !s.Rights.CanInviteUsers {
-			replyErr("The bot does not have permission to invite users.")
+			replyErr("🛡 i need the invite users permission to bring the assistant in")
 			return false
 		}
 		return true
 	default:
-		replyErr("Bot is not an administrator in this chat. Use /reload to refresh admin cache.")
+		replyErr("🛡 i'm not admin here (just promoted me? send /reload)")
 		return false
 	}
 }
@@ -76,10 +76,10 @@ func adminMode(c *td.Client, m *td.Message) bool {
 		if db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
 			return true
 		}
-		_, _ = m.ReplyText(c, "You must be an administrator to use this command.", nil)
+		_, _ = m.ReplyText(c, "🛡 admins only, bestie", nil)
 		return false
 	default:
-		_, _ = m.ReplyText(c, "You are not authorized to use this command.", nil)
+		_, _ = m.ReplyText(c, "🙅 you can't use that here", nil)
 		return false
 	}
 }
@@ -103,10 +103,10 @@ func adminModeCB(c *td.Client, cb *td.UpdateNewCallbackQuery) bool {
 		if db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
 			return true
 		}
-		_ = cb.Answer(c, "You must be an administrator to use this action.", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, "🛡 admins only, bestie", &td.CallbackAnswerOpts{ShowAlert: true})
 		return false
 	default:
-		_ = cb.Answer(c, "You are not authorized to use this action.", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, "🙅 you can't use that here", &td.CallbackAnswerOpts{ShowAlert: true})
 		return false
 	}
 }
@@ -136,7 +136,7 @@ func playMode(c *td.Client, m *td.Message) bool {
 			return SenderID(a.MemberId) == senderID
 		})
 		if !admin && !db.Instance.IsAuthUser(chatID, senderID) {
-			_, _ = m.ReplyText(c, "Play mode is enabled. Only administrators and authorized users can start playback.", nil)
+			_, _ = m.ReplyText(c, "🛡 only admins can /play in this group rn", nil)
 			return false
 		}
 	}
