@@ -17,7 +17,7 @@ Card ke rang gaane ke cover se bante hain, isliye har gaane ka card alag dikhta 
   Buttons rangeen hain (Telegram button styles). `≡ queue` dabane par popup mein next gaane dikhte hain.
 - **Play it again:** queue khatam ho ya koi stop dabaye, to **↺ play it again** button aata hai — pichla gaana wapas.
   Commands: `/replay` (current gaana shuru se) aur `/again` (pichla gaana dobara).
-- **Commands menu:** message box ke paas "/" dabao — saare commands emoji aur description ke saath (bot start hote hi set ho jaate hain).
+- **Commands menu:** message box ke paas "/" dabao — saare commands saaf description ke saath (bot start hote hi set ho jaate hain).
 - **Saaf awaaz:** loud gaane clip hokar phat-te the; ab ffmpeg thoda headroom aur limiter lagata hai. Music container ko CPU
   priority milti hai, taaki VPS par AI/scan chalte waqt bhi awaaz na atke.
 - **Naye messages:** chhote, lowercase, saaf — koi emoji nahi, sirf symbols: "♪ now playing", "+ queued", "■ session ended".
