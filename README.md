@@ -62,7 +62,6 @@ Phir bot ko group mein admin banao ("Invite users" permission ke saath), voice c
 | `ENABLE_VPLAY` | `true` | `/vplay` (video) on/off |
 | `AUTO_LEAVE` | `true` | khaali VC se assistant nikal jaata hai |
 | `SONG_DURATION_LIMIT` | `3600` | ek gaana zyada se zyada kitne second ka ho |
-| `SUPPORT_CHANNEL` / `SUPPORT_GROUP` | — | `/start` pe "updates" / "support" buttons (khaali = button nahi dikhega) |
 | `START_IMG` | repo ka banner | `/start` wali photo ka link |
 | `COOKIES_URL` | — | YouTube block kare tab (sirf throwaway Google account ki cookies) |
 

@@ -21,22 +21,19 @@ import (
 )
 
 const (
-	defaultDBName         = "Anon"
-	defaultAPIURL         = "https://api.onegrab.fun"
-	defaultService        = "youtube"
-	defaultDownloadsDir   = "downloads"
-	defaultSupportGroup   = ""
-	defaultSupportChannel = ""
-	defaultStartImage     = "https://raw.githubusercontent.com/theshion/mogger-music/main/assets/banner.jpg"
-	defaultSourceURL      = "https://github.com/theshion/mogger-music"
-	defaultMaxFileSize    = int64(500 * 1024 * 1024)
-	defaultSongDuration   = int32(3600)
-	defaultSessionType    = "pyrogram"
-	defaultMaxSessions    = 10
-	defaultAutoPlay       = int32(10)
-	defaultAutoLeave      = false
-	defaultVideoPlayback  = true
-	defaultAudioBitrate   = int64(128000)
+	defaultDBName        = "Anon"
+	defaultAPIURL        = "https://api.onegrab.fun"
+	defaultService       = "youtube"
+	defaultDownloadsDir  = "downloads"
+	defaultStartImage    = "https://raw.githubusercontent.com/theshion/mogger-music/main/assets/banner.jpg"
+	defaultMaxFileSize   = int64(500 * 1024 * 1024)
+	defaultSongDuration  = int32(3600)
+	defaultSessionType   = "pyrogram"
+	defaultMaxSessions   = 10
+	defaultAutoPlay      = int32(10)
+	defaultAutoLeave     = false
+	defaultVideoPlayback = true
+	defaultAudioBitrate  = int64(128000)
 )
 
 var (
@@ -64,10 +61,7 @@ var (
 	AudioBitrate      = getEnvInt64("AUDIO_BITRATE", defaultAudioBitrate)
 	DownloadsDir      = getEnv("DOWNLOADS_DIR", defaultDownloadsDir)
 
-	SupportGroup   = getEnv("SUPPORT_GROUP", defaultSupportGroup)
-	SupportChannel = getEnv("SUPPORT_CHANNEL", defaultSupportChannel)
-	StartImg       = getEnv("START_IMG", defaultStartImage)
-	SourceURL      = getEnv("SOURCE_URL", defaultSourceURL)
+	StartImg = getEnv("START_IMG", defaultStartImage)
 
 	// Mogger Music: send a picture card with every track (false = text only).
 	NowPlayingCards = getEnvBool("NOW_PLAYING_CARD", true)

@@ -10,7 +10,6 @@
 package utils
 
 import (
-	"ashokshau/tgmusic/internal/config"
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
@@ -56,21 +55,6 @@ var DevsBtn = cb("🧑‍💻 devs", "help_devs", plain)
 var PlaylistBtn = cb("📂 playlists", "help_playlist", plain)
 var AutoplayBtn = cb("♾ autoplay", "help_autoplay", plain)
 
-// SourceCodeBtn points at this bot's source, as the GPL asks.
-var SourceCodeBtn = url("💜 source", config.SourceURL, plain)
-
-// supportRow holds the updates/group links, when they are configured.
-func supportRow() []gotdbot.InlineKeyboardButton {
-	var row []gotdbot.InlineKeyboardButton
-	if config.SupportChannel != "" {
-		row = append(row, url("📣 updates", config.SupportChannel, plain))
-	}
-	if config.SupportGroup != "" {
-		row = append(row, url("💬 support", config.SupportGroup, plain))
-	}
-	return row
-}
-
 func rows(r ...[]gotdbot.InlineKeyboardButton) *gotdbot.ReplyMarkupInlineKeyboard {
 	out := make([][]gotdbot.InlineKeyboardButton, 0, len(r))
 	for _, row := range r {
@@ -82,11 +66,7 @@ func rows(r ...[]gotdbot.InlineKeyboardButton) *gotdbot.ReplyMarkupInlineKeyboar
 }
 
 func SupportKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
-	return rows(supportRow(), []gotdbot.InlineKeyboardButton{HelpBtn, CloseBtn})
-}
-
-func SupportBtn() *gotdbot.ReplyMarkupInlineKeyboard {
-	return rows(supportRow(), []gotdbot.InlineKeyboardButton{SourceCodeBtn})
+	return rows([]gotdbot.InlineKeyboardButton{HelpBtn, CloseBtn})
 }
 
 func toggle(on bool, yes, no string) (string, gotdbot.ButtonStyle) {
@@ -138,8 +118,7 @@ func HelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
 
 func BackHelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
 	return rows(
-		[]gotdbot.InlineKeyboardButton{cb("⬅️ back", "help_all", primary), HomeBtn},
-		[]gotdbot.InlineKeyboardButton{SourceCodeBtn, CloseBtn},
+		[]gotdbot.InlineKeyboardButton{cb("⬅️ back", "help_all", primary), HomeBtn, CloseBtn},
 	)
 }
 
@@ -188,8 +167,6 @@ func AddMeMarkup(username string) *gotdbot.ReplyMarkupInlineKeyboard {
 	return rows(
 		[]gotdbot.InlineKeyboardButton{addMeBtn},
 		[]gotdbot.InlineKeyboardButton{HelpBtn},
-		supportRow(),
-		[]gotdbot.InlineKeyboardButton{SourceCodeBtn},
 	)
 }
 
