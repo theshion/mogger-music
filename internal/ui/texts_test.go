@@ -80,7 +80,7 @@ func TestLists(t *testing.T) {
 	balanced(t, QueueText(q[:1], 0, 0, 0, 0))
 	pick := PickList("results for <x>", []utils.GetUrlTrack{{Title: "A & B (Official Video)", Channel: "C - Topic", Duration: 61}, {Title: "live", Platform: "youtube"}})
 	balanced(t, pick)
-	if !strings.Contains(pick, "A &amp; B\n") || !strings.Contains(pick, "<i>C</i>") || !strings.Contains(pick, "live</code>") {
+	if !strings.Contains(pick, "A &amp; B (Official Video)\n") || !strings.Contains(pick, "<i>C</i>") || !strings.Contains(pick, "live</code>") {
 		t.Errorf("pick list:\n%s", pick)
 	}
 	words := LyricsText("T", "A", strings.Repeat("a line & more\n", 900))

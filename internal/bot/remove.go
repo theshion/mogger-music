@@ -84,7 +84,7 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	uniqueTracks := make(map[int]bool)
 	var sortedTracks []int
 	for _, t := range tracksToRemove {
-		if t > 0 && t <= len(queue) && !uniqueTracks[t] {
+		if t > 0 && t < len(queue) && !uniqueTracks[t] {
 			uniqueTracks[t] = true
 			sortedTracks = append(sortedTracks, t)
 		}
@@ -102,6 +102,8 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	for _, t := range sortedTracks {
 		cache.ChatCache.RemoveTrack(chatID, t)
 	}
+
+	ui.RefreshPanel(c, chatID)
 
 	var err error
 	if len(sortedTracks) == 1 {

@@ -215,13 +215,19 @@ func renderCinema(dst *image.RGBA, c Card, art image.Image, t theme) {
 			sq := image.Rect(W-H, 0, W, H)
 			tile := image.NewRGBA(sq)
 			cover(tile, sq, art, xdraw.CatmullRom)
-			xdraw.DrawMask(dst, sq, tile, sq.Min, linear{image.Rect(sq.Min.X, 0, sq.Min.X+300, H),
-				[]color.NRGBA{withAlpha(white, 0), white}, 0}, sq.Min, xdraw.Over)
+			xdraw.DrawMask(dst, sq, tile, sq.Min, linear{image.Rect(sq.Min.X, 0, sq.Min.X+440, H),
+				[]color.NRGBA{withAlpha(white, 0), withAlpha(white, 40), withAlpha(white, 128), withAlpha(white, 215), white}, 0}, sq.Min, xdraw.Over)
 		}
 	} else {
 		sleeveArt(dst, dst.Bounds(), t, c.Title)
 	}
 	// Scrims: the bottom has to carry text over any picture, the top only the brand.
+	// Behind the text the picture also melts into a blur, or stripes and faces would
+	// cut through the letters.
+	soft := image.NewRGBA(dst.Bounds())
+	xdraw.Copy(soft, image.Point{}, blurred(dst, W, H, 40), soft.Bounds(), xdraw.Src, nil)
+	melt := image.Rect(0, 330, W, H)
+	xdraw.DrawMask(dst, melt, soft, melt.Min, linear{melt, []color.NRGBA{withAlpha(white, 0), white, white, white}, math.Pi / 2}, melt.Min, xdraw.Over)
 	bottom := image.Rect(0, 190, W, H)
 	xdraw.Draw(dst, bottom, linear{bottom, []color.NRGBA{withAlpha(t.deep, 0), withAlpha(t.deep, 150),
 		withAlpha(t.deep, 235), withAlpha(t.deep, 252)}, math.Pi / 2}, image.Point{}, xdraw.Over)

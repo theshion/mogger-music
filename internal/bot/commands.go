@@ -95,7 +95,9 @@ func replayHandler(c *td.Client, m *td.Message) error {
 		_, _ = m.ReplyText(c, "couldn't restart it rn, try again", nil)
 		return nil
 	}
-	_, _ = m.ReplyText(c, "↺ <b>from the top</b> · "+ui.Esc(ui.Short(track.Name, 60)), &td.SendMessageOpts{ParseMode: "HTML"})
+	ui.SetPanelMode(chatID, "play")
+	ui.RefreshPanel(c, chatID)
+	_, _ = m.ReplyText(c, "↺ <b>from the top</b> · "+ui.Esc(ui.Short(ui.TrackName(track), 60)), &td.SendMessageOpts{ParseMode: "HTML"})
 	return nil
 }
 

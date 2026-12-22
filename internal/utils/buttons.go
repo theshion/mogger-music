@@ -47,7 +47,7 @@ var (
 	plain   = gotdbot.ButtonStyleDefault{}
 )
 
-var CloseBtn = cb("✕ close", "vcplay_close", danger)
+var CloseBtn = cb("✕ close", "vcplay_close", plain) // red is only for things that stop or delete
 var HomeBtn = cb("home", "help_back", primary)
 var HelpBtn = cb("commands", "help_all", primary)
 var UserBtn = cb("everyone", "help_user", plain)
@@ -55,8 +55,8 @@ var AdminBtn = cb("admins", "help_admin", plain)
 var OwnerBtn = cb("owner", "help_owner", plain)
 var DevsBtn = cb("devs", "help_devs", plain)
 var PlaylistBtn = cb("playlists", "help_playlist", plain)
-var ButtonsBtn = cb("player buttons", "help_buttons", success)
-var SoundBtn = cb("sound + effects", "help_sound", success)
+var ButtonsBtn = cb("player buttons", "help_buttons", plain)
+var SoundBtn = cb("sound + effects", "help_sound", plain)
 var QueueHelpBtn = cb("queue + charts", "help_queue", plain)
 
 func rows(r ...[]gotdbot.InlineKeyboardButton) *gotdbot.ReplyMarkupInlineKeyboard {
@@ -240,7 +240,7 @@ func QueueButtons(page, pages, waiting int, autoplay bool) *gotdbot.ReplyMarkupI
 	if waiting > 0 {
 		clear = append(clear, cb("clear all", "queue_clear", danger))
 	}
-	clear = append(clear, cb("↻ refresh", fmt.Sprintf("queue_page_%d", page), plain), cb("✕ close", "vcplay_close", plain))
+	clear = append(clear, cb("↻ refresh", fmt.Sprintf("queue_page_%d", page), plain), CloseBtn)
 	return rows(nav, tools, clear)
 }
 

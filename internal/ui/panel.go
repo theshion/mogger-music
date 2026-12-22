@@ -155,6 +155,9 @@ func ShowPlayer(c *td.Client, chatID, messageID int64, mode, status, by string) 
 func ShowSound(c *td.Client, chatID, messageID int64) {
 	panelMu.Lock()
 	muted := false
+	if panels[chatID] == nil { // a player from before a restart: adopt it
+		panels[chatID] = &panel{messageID: messageID, mode: "play"}
+	}
 	if p := panels[chatID]; p != nil {
 		muted = p.mode == "mute"
 		if p.messageID == messageID {

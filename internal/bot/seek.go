@@ -70,6 +70,8 @@ func seekHandler(c *td.Client, m *td.Message) error {
 		return nil
 	}
 
+	ui.SetPanelMode(chatID, "play")
+	ui.RefreshPanel(c, chatID)
 	_, _ = messaging.Reply(c, m, fmt.Sprintf("▸▸ <b>skipped ahead %s</b> · now at <code>%s</code>\n<i>by %s</i>", ui.Dur(int32(seekTime)), ui.Dur(toSeek), ui.Esc(firstName(c, m))), replyOpts)
 	return nil
 }

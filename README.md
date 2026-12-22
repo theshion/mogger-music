@@ -3,26 +3,48 @@
 # Mogger Music
 
 Group voice chat mein gaana aur video chalane wala Telegram bot: `/play`, `/vplay`, `/queue` aur baaki commands.
-Har gaane ke saath ek **now-playing card** aata hai, jisme cover, title, views, progress bar aur request karne wale ka naam hota hai.
-Card ke rang gaane ke cover se bante hain, isliye har gaane ka card alag dikhta hai.
+Har gaane ke saath ek **card** aata hai jiske rang gaane ke cover se aur waveform asli audio se banti hai.
 
-<p align="center"><img src="assets/preview-card.jpg" alt="now playing card" width="640"></p>
+<p align="center">
+  <img src="assets/preview-vinyl.jpg" alt="vinyl card" width="32%">
+  <img src="assets/preview-poster.jpg" alt="poster card" width="32%">
+  <img src="assets/preview-cinema.jpg" alt="cinema card" width="32%">
+</p>
+<p align="center"><img src="assets/preview-ui.jpg" alt="player, sound page, queue and settings" width="100%"></p>
+<p align="center"><i>player, sound page, queue aur settings (bot ke asli texts aur buttons se bana mockup)</i></p>
 
-## Kya naya hai (original TgMusicBot ke mukable)
+## Kya khaas hai (original TgMusicBot ke mukable)
 
-- **Now-playing card:** 1280×720 picture. Cover blur hokar background banta hai aur artwork gol kinaron wala tile.
-  Hindi titles bhi dikhte hain. Telegram file ya bina cover wale gaane par gradient tile aur pehla akshar aata hai.
-- **Naya player panel:** emoji nahi, ek-rang ke media symbols. Upar ek transport bar:
-  `↺ replay · ◂◂ -10s · ❚❚ pause · ▸▸ +10s · ▸▸| skip`, phir `↻ loop · mute · ≡ queue · + save`, phir `■ stop · ✕ close`.
-  Buttons rangeen hain (Telegram button styles). `≡ queue` dabane par popup mein next gaane dikhte hain.
-- **Play it again:** queue khatam ho ya koi stop dabaye, to **↺ play it again** button aata hai — pichla gaana wapas.
-  Commands: `/replay` (current gaana shuru se) aur `/again` (pichla gaana dobara).
-- **Commands menu:** message box ke paas "/" dabao — saare commands saaf description ke saath (bot start hote hi set ho jaate hain).
-- **Saaf awaaz:** loud gaane clip hokar phat-te the; ab ffmpeg thoda headroom aur limiter lagata hai. Music container ko CPU
-  priority milti hai, taaki VPS par AI/scan chalte waqt bhi awaaz na atke.
-- **Naye messages:** chhote, lowercase, saaf — koi emoji nahi, sirf symbols: "♪ now playing", "+ queued", "■ session ended".
-- **Naya `/start`, `/help`, `/queue`, `/settings` aur `/ping`.**
-- Saare command names wahi hain: `/play /p /vplay /v /fplay /skip /pause /resume /stop /end /queue /loop /seek /remove /mute /settings ...`
+- **3 card designs:** `vinyl`, `poster`, `cinema`, ya `mix` (har gaane par alag). `/settings` → *card style*.
+- **Live player:** ek group mein ek hi player message. Progress bar khud chalta hai, aur wahin se replay, ±10s, pause, skip,
+  loop, queue, sound, lyrics, save aur stop. Naya gaana aate hi purana player hat jaata hai.
+- **Sound effects:** bass, slowed, nightcore, 8d, lofi, concert, karaoke, crisp, soft. Saath mein speed (0.5x–2x) aur volume (10–200).
+  Gaana jahan hai wahin se chalta rehta hai.
+- **Lyrics:** player par *lyrics* dabao to abhi gaayi ja rahi line popup mein; `/lyrics` se poora text. Source: lrclib.net.
+- **`/search`:** paanch results, number dabao aur wahi bajega.
+- **`/top`:** group ka chart ek poster ki tarah (day / week / month). `/history` se pichle 10 gaane dobara.
+- **Queue tools:** `/shuffle`, `/move 5 1`, `/jump 3`, `/remove 2`, `/clear`, page wali `/queue`, aur kitni der mein baari aayegi.
+- **Vote skip:** controls sirf admins ke paas hon tab bhi 3 members milkar skip kar sakte hain (default off).
+- **Bina gap ke:** agla gaana pehle se download ho jaata hai.
+- **Session recap:** end mein kitne gaane, kitni der, aur sabse zyada picks kiske.
+- **Saaf awaaz:** ffmpeg headroom + limiter, taaki loud gaane na phaten.
+- **Emoji nahi:** sirf ek-rang ke media symbols.
+
+<p align="center"><img src="assets/preview-chart.jpg" alt="group chart" width="300"></p>
+
+## Commands (Telegram)
+
+| Kaam | Commands |
+| --- | --- |
+| Bajana | `/play` `/search` `/vplay` `/mix` `/again` `/history` · admins: `/fplay` |
+| Player | `/np` `/pause` `/resume` `/skip` `/stop` `/seek` `/replay` `/loop` `/mute` `/unmute` |
+| Sound | `/fx` `/speed` `/volume` |
+| Queue | `/queue` `/shuffle` `/move` `/jump` `/remove` `/clear` `/autoplay` |
+| Group | `/top` `/lyrics` `/settings` `/auth` `/unauth` `/authlist` `/reload` |
+| Playlists | `/myplaylists` `/createplaylist` `/addtoplaylist` `/removefromplaylist` `/playlistinfo` `/deleteplaylist` |
+| Privacy | `/privacy` `/forgetme` |
+
+Original bot ke command names wahi hain. Bina message ke chalana ho to aage `s` lagao: `/splay`, `/sskip`.
 
 ## Kya chahiye
 
@@ -77,8 +99,10 @@ Baaki saari settings `sample.env` mein hain.
 
 - Saare secrets `music/.env` mein rehte hain. Sirf root unhe padh sakta hai, wo git mein nahi jaate aur Docker image mein bhi nahi.
 - Video (`/vplay`) CPU khaata hai, isliye chhote VPS pe audio zyada smooth chalega.
-- Card banane mein ~0.3 second lagta hai. Cover YouTube se aata hai, aur na mile to gradient card banta hai.
-- Card ka design `internal/thumb/` mein hai, saare messages `internal/ui/texts.go` mein, aur buttons `internal/utils/buttons.go` mein.
+- Card banane mein ~0.3 second CPU lagta hai. Cover na mile to card khud ek artwork banata hai.
+- `/top` aur `/history` ke liye har gaane ka naam aur maangne wale ka naam/id 60 din tak MongoDB mein rehta hai, phir apne aap hat jaata hai.
+  `/forgetme` se koi bhi apna naam turant hata sakta hai.
+- Card ka design `internal/thumb/` mein hai, saare messages `internal/ui/` mein, effects `internal/fx/` mein, aur buttons `internal/utils/buttons.go` mein.
 
 ## License & credits
 

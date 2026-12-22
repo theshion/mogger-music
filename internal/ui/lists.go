@@ -47,13 +47,14 @@ func QueueText(queue []*utils.PlayerCache, played int32, start, end int, left in
 	return b.String()
 }
 
-// PickList is a numbered list of songs; the buttons below carry the same numbers.
+// PickList is a numbered list of songs; the buttons below carry the same numbers. The
+// titles stay as uploaded: "cover", "live" or "remix" is what people choose by.
 func PickList(title string, tracks []utils.GetUrlTrack) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "♪  <b>%s</b>\n\n", Esc(title))
 	for i, t := range tracks {
 		sub := Esc(Short(orElse(strings.TrimSuffix(t.Channel, " - Topic"), t.Platform), 30))
-		fmt.Fprintf(&b, "<b>%d</b>  %s\n     <i>%s</i> · <code>%s</code>\n", i+1, Esc(Short(utils.CleanTitle(t.Title), 52)), sub, Dur(t.Duration))
+		fmt.Fprintf(&b, "<b>%d</b>  %s\n     <i>%s</i> · <code>%s</code>\n", i+1, Esc(Short(strings.Join(strings.Fields(t.Title), " "), 64)), sub, Dur(t.Duration))
 	}
 	b.WriteString("\n<i>tap a number to play it</i>")
 	return b.String()
