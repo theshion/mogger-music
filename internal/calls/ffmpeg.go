@@ -11,6 +11,7 @@ package calls
 import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/config"
+	"ashokshau/tgmusic/internal/fx"
 	"ashokshau/tgmusic/ntgcalls"
 	"context"
 	"fmt"
@@ -43,12 +44,11 @@ func getVideoDimensions(filePath string) (int, int) {
 
 var urlRegex = regexp.MustCompile(`^https?://`)
 
-// audioFilter keeps the voice-chat audio clean:
-//   - aresample async=1 fills tiny timestamp gaps that otherwise click or stutter;
-//   - volume leaves ~1.5 dB of headroom: loud masters (most Bollywood/Punjabi uploads)
-//     decode above 0 dBFS and crackle when cut to 16-bit;
-//   - alimiter catches the peaks that are left instead of hard-clipping them.
-const audioFilter = "-af aresample=48000:async=1:first_pts=0,volume=0.85,alimiter=limit=0.95:attack=5:release=50:level=disabled"
+// shellQuote quotes a path or link for ntgcalls, which expands the command like a shell
+// (wordexp). Links come from users, so quotes, $ and backticks must stay plain text.
+func shellQuote(s string) string {
+	return "\"" + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "$", `\$`, "`", "\\`", "\n", " ", "\r", " ").Replace(s) + "\""
+}
 
 // getMediaDescription creates a media description for ntgcalls based on the provided file path, video status, and ffmpeg parameters.
 func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegParameters string) ntgcalls.MediaDescription {
@@ -66,7 +66,8 @@ func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegPara
 		Bitrate:      &bitrate,
 	}
 
-	quotedPath := fmt.Sprintf("\"%s\"", filePath)
+	quotedPath := shellQuote(filePath)
+	sound := fx.Get(chatId)
 	isURL := urlRegex.MatchString(filePath)
 	isLive := isURL && duration == 0
 
@@ -76,25 +77,13 @@ func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegPara
 		audioCmd.WriteString("-reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 2 ")
 	}
 
-	var seekFlags, filterFlags string
-	if ffmpegParameters != "" {
-		if strings.Contains(ffmpegParameters, "filter:") {
-			filterFlags = ffmpegParameters
-		} else {
-			seekFlags = ffmpegParameters
-		}
-	}
-
+	// seekFlags is an input position ("-ss 30 -to 200"); effects, speed and volume
+	// come from the chat's sound settings.
+	seekFlags := ffmpegParameters
 	if seekFlags != "" {
 		audioCmd.WriteString(seekFlags + " ")
 	}
-	audioCmd.WriteString("-i " + quotedPath + " ")
-	if filterFlags != "" {
-		audioCmd.WriteString(filterFlags + " ")
-	}
-	if !strings.Contains(filterFlags, "filter:a") && !strings.Contains(filterFlags, "-af") {
-		audioCmd.WriteString(audioFilter + " ")
-	}
+	audioCmd.WriteString("-i " + quotedPath + " -af " + sound.AudioFilter() + " ")
 	audioCmd.WriteString(fmt.Sprintf(
 		"-f s16le -ac %d -ar %d -v quiet pipe:1",
 		audioDescription.ChannelCount,
@@ -153,14 +142,14 @@ func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegPara
 		videoCmd.WriteString(seekFlags + " ")
 	}
 	videoCmd.WriteString("-i " + quotedPath + " ")
-	if filterFlags != "" {
-		videoCmd.WriteString(filterFlags + " ")
+	videoFilter := fmt.Sprintf("scale=%d:%d", videoDescription.Width, videoDescription.Height)
+	if f := sound.VideoFilter(); f != "" {
+		videoFilter = f + "," + videoFilter
 	}
 	videoCmd.WriteString(fmt.Sprintf(
-		"-f rawvideo -r %d -pix_fmt yuv420p -vf scale=%d:%d -v quiet pipe:1",
+		"-f rawvideo -r %d -pix_fmt yuv420p -vf %s -v quiet pipe:1",
 		videoDescription.Fps,
-		videoDescription.Width,
-		videoDescription.Height,
+		videoFilter,
 	))
 
 	videoDescription.Input = videoCmd.String()

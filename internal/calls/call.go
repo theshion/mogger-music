@@ -11,6 +11,7 @@ package calls
 import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/disk"
+	"ashokshau/tgmusic/internal/fx"
 	"ashokshau/tgmusic/ntgcalls"
 	"context"
 	"errors"
@@ -697,6 +698,7 @@ func stdRemove[T comparable](slice []T, val T) []T {
 // Stop halts media playback in a voice chat and clears the chat's cache.
 func (c *TelegramCalls) Stop(chatId int64, banned bool) error {
 	c.clearPlayedTimeOffset(chatId)
+	fx.EndSession(chatId)
 	cache.ChatCache.SetAutoplay(chatId, false)
 	cache.ChatCache.ClearChat(chatId)
 
@@ -825,4 +827,31 @@ func (c *TelegramCalls) SeekTo(bot *gotdbot.Client, chatId int64, toSeek int) er
 	}
 
 	return c.playMediaWithAssistant(bot, chatId, track.FilePath, track.IsVideo, ffmpegParams, acc, index)
+}
+
+// SetSound changes the effect, speed or volume of a chat. If something is playing it
+// carries on from the same position with the new sound.
+func (c *TelegramCalls) SetSound(bot *gotdbot.Client, chatId int64, sound fx.Settings) error {
+	track := cache.ChatCache.GetPlayingTrack(chatId)
+	if track == nil {
+		fx.Set(chatId, sound)
+		return nil
+	}
+	pos, err := c.PlayedTime(chatId) // read it at the old tempo
+	if err != nil {
+		return err
+	}
+	before := fx.Get(chatId)
+	fx.Set(chatId, sound)
+	if track.Duration <= 0 { // live stream: just reconnect
+		acc, index, err := c.GetAccount(chatId)
+		if err == nil {
+			err = c.playMediaWithAssistant(bot, chatId, track.FilePath, track.IsVideo, "", acc, index)
+		}
+		return err
+	}
+	if err = c.SeekTo(bot, chatId, min(int(pos), int(track.Duration)-3)); err != nil {
+		fx.Set(chatId, before)
+	}
+	return err
 }

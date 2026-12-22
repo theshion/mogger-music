@@ -28,6 +28,12 @@ type roundRect struct {
 func (m roundRect) ColorModel() color.Model { return color.AlphaModel }
 func (m roundRect) Bounds() image.Rectangle { return m.r }
 func (m roundRect) At(x, y int) color.Color {
+	if m.radius < 0.5 {
+		if image.Pt(x, y).In(m.r) {
+			return color.Alpha{A: 255}
+		}
+		return color.Alpha{}
+	}
 	px, py := float64(x)+0.5, float64(y)+0.5
 	minX, minY := float64(m.r.Min.X), float64(m.r.Min.Y)
 	maxX, maxY := float64(m.r.Max.X), float64(m.r.Max.Y)
@@ -56,6 +62,31 @@ func (c circle) Bounds() image.Rectangle {
 }
 func (c circle) At(x, y int) color.Color {
 	d := math.Hypot(float64(x)+0.5-c.cx, float64(y)+0.5-c.cy) - c.r
+	switch {
+	case d <= -0.5:
+		return color.Alpha{A: 255}
+	case d >= 0.5:
+		return color.Alpha{}
+	default:
+		return color.Alpha{A: uint8(255 * (0.5 - d))}
+	}
+}
+
+// triangle is an anti-aliased "play" triangle centred on (cx, cy), 2r high.
+type triangle struct {
+	cx, cy, r float64
+}
+
+func (t triangle) ColorModel() color.Model { return color.AlphaModel }
+func (t triangle) Bounds() image.Rectangle {
+	return image.Rect(int(t.cx-t.r-1), int(t.cy-t.r-1), int(t.cx+t.r+2), int(t.cy+t.r+2))
+}
+func (t triangle) At(x, y int) color.Color {
+	px, py := float64(x)+0.5-(t.cx-t.r*0.72), math.Abs(float64(y)+0.5-t.cy)
+	w := t.r * 1.7 // point sticks out this far to the right
+	// Signed distances to the left edge and to the slanted edge.
+	slant := (px*t.r + py*w - w*t.r) / math.Hypot(t.r, w)
+	d := math.Max(-px, slant)
 	switch {
 	case d <= -0.5:
 		return color.Alpha{A: 255}
@@ -362,7 +393,36 @@ func clean(faces []font.Face, s string) string {
 		}
 		b.WriteRune(r)
 	}
-	return b.String()
+	return visualHindi(b.String())
+}
+
+// visualHindi moves the short-i sign in front of its consonants, where it is drawn.
+// The font renderer places glyphs in text order and doesn't do this itself.
+func visualHindi(s string) string {
+	if !strings.ContainsRune(s, 'ि') {
+		return s
+	}
+	rs := []rune(s)
+	const virama, nukta = '्', '़'
+	for i := 1; i < len(rs); i++ {
+		if rs[i] != 'ि' {
+			continue
+		}
+		j := i - 1
+		for {
+			if rs[j] == nukta && j > 0 {
+				j--
+			}
+			if j >= 2 && rs[j-1] == virama {
+				j -= 2
+				continue
+			}
+			break
+		}
+		copy(rs[j+1:i+1], rs[j:i])
+		rs[j] = 'ि'
+	}
+	return string(rs)
 }
 
 // fit shortens s with an ellipsis so it fits in width.

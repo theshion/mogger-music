@@ -27,8 +27,8 @@ func mixHandler(c *td.Client, m *td.Message) error {
 
 	chatID := m.ChatId
 
-	if queueLen := cache.ChatCache.GetQueueLength(chatID); queueLen >= 10 {
-		_, _ = m.ReplyText(c, "<b>queue is full</b> (10 tracks max)\nlet a few play out, or /end to clear it", &td.SendMessageOpts{ParseMode: "HTML"})
+	if queueLen := cache.ChatCache.GetQueueLength(chatID); queueLen >= maxQueue {
+		_, _ = m.ReplyText(c, queueFull, &td.SendMessageOpts{ParseMode: "HTML"})
 		return td.EndGroups
 	}
 
@@ -95,5 +95,5 @@ func mixHandler(c *td.Client, m *td.Message) error {
 		return err
 	}
 
-	return handleMultipleTracks(c, m, updater, filtered, chatID, false, false)
+	return handleMultipleTracks(c, requesterOf(c, m), updater, filtered, chatID, false, false)
 }

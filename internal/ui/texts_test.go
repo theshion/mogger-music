@@ -1,9 +1,14 @@
 package ui
 
 import (
+	"ashokshau/tgmusic/internal/cache"
+	"ashokshau/tgmusic/internal/fx"
 	"ashokshau/tgmusic/internal/utils"
+	"html"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 )
 
@@ -12,24 +17,96 @@ func track(name string) *utils.PlayerCache {
 		Channel: "Sony Music", Views: "612,345,678 views"}
 }
 
-func TestNowPlayingEscapes(t *testing.T) {
-	got := NowPlaying(track("Tom & Jerry <remix>"), Paused, "Rahul")
-	for _, want := range []string{"Tom &amp; Jerry &lt;remix&gt;", "a=1&amp;b=2", "Hinata &lt;3", "612.3M views", "paused by Rahul", "4:28"} {
+// balanced fails when a tag isn't closed in order: Telegram would reject the message.
+func balanced(t *testing.T, text string) {
+	t.Helper()
+	var open []string
+	for _, m := range regexp.MustCompile(`<(/?)([a-z0-9]+)[^>]*>`).FindAllStringSubmatch(text, -1) {
+		if m[1] == "" {
+			open = append(open, m[2])
+		} else if len(open) == 0 || open[len(open)-1] != m[2] {
+			t.Fatalf("tag </%s> closes nothing in:\n%s", m[2], text)
+		} else {
+			open = open[:len(open)-1]
+		}
+	}
+	if len(open) > 0 {
+		t.Fatalf("unclosed %v in:\n%s", open, text)
+	}
+}
+
+func TestNowPlaying(t *testing.T) {
+	const chat = -777
+	now := track("Tom & Jerry <remix>")
+	cache.ChatCache.AddSong(chat, now)
+	cache.ChatCache.AddSong(chat, track("Next <one>"))
+	fx.Set(chat, fx.Settings{Preset: "slowed", Speed: 1.1})
+	defer func() { cache.ChatCache.ClearChat(chat); fx.EndSession(chat) }()
+	now.Loop = 2
+	got := NowPlaying(chat, now, Paused, "Rahul")
+	balanced(t, got)
+	for _, want := range []string{"Tom &amp; Jerry", "a=1&amp;b=2", "Hinata &lt;3", "<b>paused</b> · by Rahul", "Sony Music", "2 more", "slowed", "Next &lt;one&gt;"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
-	if strings.Count(got, "<blockquote>") != strings.Count(got, "</blockquote>") {
-		t.Errorf("unbalanced blockquote:\n%s", got)
-	}
+	balanced(t, NowPlaying(-778, track("x"), Playing, ""))
 }
 
 func TestQueued(t *testing.T) {
-	if got := Queued(track("a"), 1); !strings.Contains(got, "up next") {
-		t.Errorf("position 1 should be up next: %s", got)
+	if got := Queued(track("a"), 1, 0); !strings.Contains(got, "up next") || strings.Contains(got, "plays in") {
+		t.Errorf("position 1: %s", got)
 	}
-	if got := Queued(track("a"), 4); !strings.Contains(got, "#4 in line") {
+	got := Queued(track("a <b"), 4, 500)
+	balanced(t, got)
+	if !strings.Contains(got, "#4 in line") || !strings.Contains(got, "plays in ~8 min") {
 		t.Errorf("position 4: %s", got)
+	}
+}
+
+func TestLists(t *testing.T) {
+	var q []*utils.PlayerCache
+	for i := 0; i < 24; i++ {
+		q = append(q, track(strings.Repeat("तुम ही हो <long> & title ", 4)))
+	}
+	q[0].Loop = 3
+	for _, page := range [][2]int{{0, 10}, {20, 23}} {
+		got := QueueText(q, 70, page[0], page[1], 5000)
+		balanced(t, got)
+		if n := utf8.RuneCountInString(got); n > 4000 {
+			t.Errorf("queue page has %d characters", n)
+		}
+	}
+	balanced(t, QueueText(q[:1], 0, 0, 0, 0))
+	pick := PickList("results for <x>", []utils.GetUrlTrack{{Title: "A & B (Official Video)", Channel: "C - Topic", Duration: 61}, {Title: "live", Platform: "youtube"}})
+	balanced(t, pick)
+	if !strings.Contains(pick, "A &amp; B\n") || !strings.Contains(pick, "<i>C</i>") || !strings.Contains(pick, "live</code>") {
+		t.Errorf("pick list:\n%s", pick)
+	}
+	words := LyricsText("T", "A", strings.Repeat("a line & more\n", 900))
+	balanced(t, words)
+	if n := utf8.RuneCountInString(html.UnescapeString(words)); n > 4000 {
+		t.Errorf("lyrics have %d characters", n)
+	}
+	for _, s := range []*cache.Session{nil, {Started: time.Now().Add(-time.Hour), Songs: 12, By: map[string]int{"<x>": 7}}} {
+		balanced(t, Stopped("<me>", s))
+		balanced(t, QueueDone(s))
+	}
+}
+
+func TestTimePopup(t *testing.T) {
+	const chat = -779
+	if TimePopup(chat) != NoPlayback {
+		t.Error("nothing plays")
+	}
+	Played = func(int64) int32 { return 68 }
+	defer func() { Played = func(int64) int32 { return 0 }; cache.ChatCache.ClearChat(chat); fx.EndSession(chat) }()
+	cache.ChatCache.AddSong(chat, track("One"))
+	cache.ChatCache.AddSong(chat, track("Two"))
+	fx.Set(chat, fx.Settings{Speed: 2})
+	got := TimePopup(chat)
+	if !strings.Contains(got, "1:08 of 4:28 · 1:40 left") || !strings.Contains(got, "next: Two") || utf8.RuneCountInString(got) > 200 {
+		t.Errorf("popup:\n%s", got)
 	}
 }
 

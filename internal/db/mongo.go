@@ -32,6 +32,7 @@ type Database struct {
 	authDB      *mongo.Collection
 	langDB      *mongo.Collection
 	cacheDB     *mongo.Collection
+	playDB      *mongo.Collection
 
 	chatCache      *cache.Cache[*Chats]
 	userCache      *cache.Cache[*Users]
@@ -73,6 +74,7 @@ func InitDatabase() error {
 		authDB:      db.Collection("auth"),
 		langDB:      db.Collection("lang"),
 		cacheDB:     db.Collection("cache"),
+		playDB:      db.Collection("plays"),
 
 		chatCache:      cache.NewCache[*Chats](20 * time.Minute),
 		userCache:      cache.NewCache[*Users](20 * time.Minute),
@@ -88,6 +90,7 @@ func InitDatabase() error {
 		return fmt.Errorf("failed to ping database: %w", err)
 	}
 
+	Instance.ensurePlayIndexes(ctx)
 	slog.Info("[DB] The database connection has been successfully established.")
 	return nil
 }

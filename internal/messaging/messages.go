@@ -38,7 +38,7 @@ func Silent(chatID int64, explicit bool) bool {
 func SupportsSilence(command string) bool {
 	switch strings.ToLower(command) {
 	case "play", "p", "fplay", "fp", "vplay", "v", "fvplay", "fvp", "mute", "unmute", "skip", "stop", "end", "pause", "resume",
-		"seek", "loop", "remove", "mix", "queue":
+		"seek", "loop", "remove", "mix", "queue", "q":
 		return true
 	default:
 		return false

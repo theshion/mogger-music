@@ -12,7 +12,6 @@ import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/db"
 	"ashokshau/tgmusic/internal/disk"
-	"ashokshau/tgmusic/internal/downloader"
 	"ashokshau/tgmusic/internal/messaging"
 	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
@@ -61,11 +60,11 @@ func classifyError(err error) errorKind {
 func fatalMessage(err error) error {
 	msg := err.Error()
 	if strings.Contains(msg, "is closed") || strings.Contains(msg, "GROUPCALL_FORBIDDEN") {
-		return errors.New("<b>No active video chat found.</b>\n\nPlease start one and <b>try again</b>")
+		return errors.New("○  <b>no voice chat is on</b>\nstart one, then send /play again")
 	}
 
 	if strings.Contains(msg, "GROUPCALL_INVALID") {
-		return errors.New("<b>GROUPCALL_INVALID:</b> start a video chat and try again.\n\nIf the problem persists, please report it to the developer.")
+		return errors.New("○  <b>couldn't get into the voice chat</b>\nclose it, start a new one, then send /play again")
 	}
 	return err
 }
@@ -92,7 +91,8 @@ func (c *TelegramCalls) playMediaWithAssistant(bot *td.Client, chatID int64, fil
 		return err
 	}
 
-	if db.Instance.GetLoggerStatus() {
+	// Seeking and sound changes restart the stream with parameters: not a new song.
+	if ffmpegParameters == "" && db.Instance.GetLoggerStatus() {
 		go sendLogger(bot, chatID, cache.ChatCache.GetPlayingTrack(chatID))
 	}
 
@@ -199,21 +199,12 @@ func (c *TelegramCalls) rotateAndPlay(bot *td.Client, chatID int64, filePath str
 }
 
 func (c *TelegramCalls) prepareTrackDownload(bot *td.Client, song *utils.PlayerCache, reply *td.Message) error {
-	if song.FilePath != "" {
-		return nil
-	}
-
-	dlPath, err := downloader.DlCachedTrack(song, bot, nil)
-	song.FilePath = dlPath
-	if err == nil && song.FilePath == "" {
-		err = errors.New("download returned no file")
-	}
+	err := c.fetch(bot, song)
 	if err != nil {
-		_, _ = reply.EditText(bot, "<b>couldn't load that one</b> · skipping to the next…", &td.EditMessageTextOpts{ParseMode: "HTML"})
-		return err
+		logger.Warn("couldn't load a track", "name", song.Name, "error", err)
+		_, _ = reply.EditText(bot, "✕  <b>couldn't load</b> "+ui.Esc(ui.Short(ui.TrackName(song), 60))+" · skipping to the next…", &td.EditMessageTextOpts{ParseMode: "HTML"})
 	}
-
-	return nil
+	return err
 }
 
 func (c *TelegramCalls) PlayNext(bot *td.Client, chatID int64, quiet ...bool) error {
@@ -247,7 +238,8 @@ func (c *TelegramCalls) PlayNext(bot *td.Client, chatID int64, quiet ...bool) er
 
 func (c *TelegramCalls) handleNoSong(bot *td.Client, chatID int64, quiet ...bool) error {
 	_ = c.Stop(chatID, false)
-	_, _ = messaging.Send(bot, chatID, ui.QueueDone, &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.EndedButtons()}, len(quiet) > 0 && quiet[0])
+	ui.RemovePanel(bot, chatID)
+	_, _ = messaging.Send(bot, chatID, ui.QueueDone(cache.Sessions.Take(chatID)), &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.EndedButtons()}, len(quiet) > 0 && quiet[0])
 	return nil
 }
 
@@ -275,7 +267,7 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 	if song.Duration == 0 {
 		song.Duration = utils.GetMediaDuration(song.FilePath)
 	}
-	cache.ChatCache.SetLastPlayed(chatID, song)
+	c.Started(chatID, song)
 
 	if err := ui.NowPlayingMessage(bot, reply, chatID, song, song.Silent || (len(quiet) > 0 && quiet[0])); err != nil {
 		slog.Info("[playTrack] Failed to send the player", "error", err)

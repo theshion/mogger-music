@@ -30,6 +30,7 @@ func stopHandler(c *td.Client, m *td.Message) error {
 	}
 
 	_ = calls.Calls.Stop(chatID, false)
-	_, _ = messaging.Reply(c, m, ui.Stopped(firstName(c, m)), &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.EndedButtons()})
+	ui.RemovePanel(c, chatID)
+	_, _ = messaging.Reply(c, m, ui.Stopped(firstName(c, m), cache.Sessions.Take(chatID)), &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.EndedButtons()})
 	return nil
 }

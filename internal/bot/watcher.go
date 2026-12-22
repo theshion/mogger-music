@@ -10,9 +10,9 @@ package bot
 
 import (
 	"ashokshau/tgmusic/internal/cache"
+	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 
-	"fmt"
 	"time"
 
 	td "github.com/AshokShau/gotdbot"
@@ -23,10 +23,9 @@ func handleVoiceChatMessage(c *td.Client, update *td.UpdateNewMessage) error {
 	chatID := m.ChatId
 
 	if m.IsGroup() {
-		text := fmt.Sprintf(
-			"This chat (%d) is not a supergroup yet.\n<b>Please convert this chat to a supergroup and add me as admin.</b>\n\nIf you don't know how to convert, use this guide:\nhttps://te.legra.ph/How-to-Convert-a-Group-to-a-Supergroup-01-02\n\nIf you have any questions, join our support group:",
-			chatID,
-		)
+		text := "<b>this group is too old-school for voice chats</b>\n\n" +
+			"telegram has to turn it into a supergroup first: open the group settings, set <i>chat history for new members</i> to visible, then add me again and make me admin.\n\n" +
+			"<i>i'm leaving for now, see you in a minute</i>"
 
 		_, _ = c.SendMessage(chatID, text, &td.SendMessageOpts{
 			ReplyMarkup:           utils.AddMeMarkup(c.Me().Usernames.EditableUsername),
@@ -48,14 +47,15 @@ func handleVoiceChatMessage(c *td.Client, update *td.UpdateNewMessage) error {
 	switch m.Content.(type) {
 	case *td.MessageVideoChatStarted:
 		cache.ChatCache.ClearChat(chatID)
-		message = "Video chat started!\nUse /play <song name> to play music."
+		message = "●  voice chat is on · /play song name"
 	case *td.MessageVideoChatEnded:
 		cache.ChatCache.ClearChat(chatID)
-		message = "Video chat ended!\nAll queues cleared."
+		ui.RemovePanel(c, chatID)
+		message = ui.VoiceChatEnded(cache.Sessions.Take(chatID))
 	default:
 		return nil
 	}
 
-	_, _ = c.SendMessage(chatID, message, nil)
+	_, _ = c.SendMessage(chatID, message, &td.SendMessageOpts{ParseMode: "HTML"})
 	return td.EndGroups
 }

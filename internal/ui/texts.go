@@ -9,11 +9,14 @@
 package ui
 
 import (
+	"ashokshau/tgmusic/internal/cache"
+	"ashokshau/tgmusic/internal/fx"
 	"ashokshau/tgmusic/internal/thumb"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
 	"html"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 )
@@ -56,7 +59,7 @@ func Bar(played, total int32, cells int) string {
 }
 
 func trackLink(t *utils.PlayerCache) string {
-	name := Esc(Short(t.Name, 80))
+	name := Esc(Short(TrackName(t), 70))
 	if t.URL == "" || !strings.HasPrefix(t.URL, "http") {
 		return "<b>" + name + "</b>"
 	}
@@ -73,98 +76,152 @@ const (
 	Streaming = "streaming"
 )
 
-func statusLine(status string, isVideo bool) string {
+func statusLine(status string) string {
 	switch status {
 	case Paused:
-		return "❚❚  <b>paused</b> · on hold"
+		return "❚❚  <b>paused</b>"
 	case Muted:
-		return "○  <b>muted</b> · still playing, silently"
+		return "○  <b>muted</b> · still running, silently"
 	case Resumed:
-		return "▸  <b>back on</b> · live in the vc"
+		return "▸  <b>back on</b>"
 	case Unmuted:
-		return "●  <b>unmuted</b> · live in the vc"
+		return "●  <b>unmuted</b>"
 	}
-	if isVideo {
-		return "▸  <b>now streaming</b> · live in the vc"
-	}
-	return "♪  <b>now playing</b> · live in the vc"
+	return ""
 }
 
-// NowPlaying is the caption under the player card. by names who changed the state.
-func NowPlaying(t *utils.PlayerCache, status, by string) string {
+// StateLine confirms a playback command: ❚❚ paused · by Hinata.
+func StateLine(status, by string) string {
+	return statusLine(status) + " · by " + Esc(Short(by, 40))
+}
+
+// NowPlaying is the caption under the player card. The picture already shows length and
+// views, so the caption is for what it can't: the link, who asked, the sound, what's next.
+// by names who changed the state.
+func NowPlaying(chatID int64, t *utils.PlayerCache, status, by string) string {
 	var b strings.Builder
-	b.WriteString(statusLine(status, t.IsVideo))
-	b.WriteString("\n\n<blockquote>")
-	b.WriteString(trackLink(t))
-	if t.Channel != "" {
-		b.WriteString("\n" + Esc(Short(t.Channel, 60)))
+	if line := statusLine(status); line != "" {
+		b.WriteString(line)
+		if by != "" {
+			b.WriteString(" · by " + Esc(Short(by, 40)))
+		}
+		b.WriteString("\n\n")
 	}
-	b.WriteString("</blockquote>\n")
-	fmt.Fprintf(&b, "<code>%s</code>", Dur(t.Duration))
-	if v := thumb.FormatViews(t.Views); v != "" {
-		b.WriteString(" · " + Esc(v))
+	b.WriteString(trackLink(t))
+	if artist := strings.TrimSuffix(t.Channel, " - Topic"); artist != "" {
+		b.WriteString("\n" + Esc(Short(artist, 60)))
+	}
+	var rows []string
+	add := func(name, value string) { rows = append(rows, name+"  <b>"+value+"</b>") }
+	if t.User == utils.AutoPlay {
+		rows = append(rows, "∞ picked by autoplay")
+	} else if t.User != "" {
+		add("asked by", Esc(Short(t.User, 40)))
+	}
+	if label := fx.Get(chatID).Label(); label != "" {
+		add("sound", Esc(label))
 	}
 	if t.Loop > 0 {
-		fmt.Fprintf(&b, " · ↻ x%d", t.Loop)
+		add("loop", fmt.Sprintf("%d more", t.Loop))
 	}
-	if t.User != "" {
-		b.WriteString("\nrequested by <b>" + Esc(Short(t.User, 40)) + "</b>")
+	if next := cache.ChatCache.GetUpcomingTrack(chatID); next != nil && next != t {
+		add("next", Esc(Short(TrackName(next), 46)))
 	}
-	if by != "" {
-		verb := map[string]string{Paused: "paused", Muted: "muted", Resumed: "resumed", Unmuted: "unmuted"}[status]
-		if verb != "" {
-			fmt.Fprintf(&b, "\n<i>%s by %s</i>", verb, Esc(Short(by, 40)))
-		}
+	if len(rows) > 0 {
+		b.WriteString("\n\n<blockquote>" + strings.Join(rows, "\n") + "</blockquote>")
 	}
 	return b.String()
 }
 
 // Queued is shown when a track joins the queue instead of playing right away;
-// position is its place among the waiting tracks (1 = next).
-func Queued(t *utils.PlayerCache, position int) string {
+// position is its place among the waiting tracks (1 = next), wait the seconds until then.
+func Queued(t *utils.PlayerCache, position int, wait int32) string {
 	line := fmt.Sprintf("#%d in line", position)
-	vibe := "it's coming, trust"
 	if position <= 1 {
 		line = "up next"
-		vibe = "next in line, chill"
 	}
-	return fmt.Sprintf("+  <b>queued</b> · %s\n\n<blockquote>%s</blockquote>\n<code>%s</code> · %s\n<i>%s</i>",
-		line, trackLink(t), Dur(t.Duration), Esc(Short(t.User, 40)), vibe)
+	when := ""
+	if wait > 0 {
+		when = " · plays in ~" + About(wait)
+	}
+	return fmt.Sprintf("+  <b>queued</b> · %s\n\n<blockquote>%s\n<code>%s</code> · %s</blockquote>\n<i>asked by %s%s</i>",
+		line, trackLink(t), Dur(t.Duration), Esc(Short(orElse(t.Channel, t.Platform), 40)), Esc(Short(t.User, 40)), when)
+}
+
+func orElse(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// About is a rough waiting time: 40 sec, 7 min, 1 h 20 min.
+func About(sec int32) string {
+	switch {
+	case sec < 60:
+		return fmt.Sprintf("%d sec", max(sec/10*10, 10))
+	case sec < 3600:
+		return fmt.Sprintf("%d min", (sec+30)/60)
+	}
+	h, m := sec/3600, sec%3600/60
+	if m == 0 {
+		return fmt.Sprintf("%d h", h)
+	}
+	return fmt.Sprintf("%d h %d min", h, m)
 }
 
 // Downloading is the progress text while a track is fetched.
 func Downloading(name string) string {
-	return fmt.Sprintf("♪  <b>loading</b> · <i>%s</i>", Esc(Short(name, 70)))
+	return fmt.Sprintf("♪  <b>loading</b> · <i>%s</i>", Esc(Short(utils.CleanTitle(name), 70)))
 }
 
 // Searching is the first reply to /play.
 func Searching(video bool) string {
 	if video {
-		return "<b>finding that video</b>…"
+		return "♪  <b>finding that video</b>…"
 	}
-	return "<b>searching</b> · one sec…"
+	return "♪  <b>searching</b>…"
 }
 
 // Stopped is shown when someone ends the session.
-func Stopped(by string) string {
-	return fmt.Sprintf("■  <b>session ended</b> · by %s\n<i>/play to start the next one</i>", Esc(by))
+func Stopped(by string, s *cache.Session) string {
+	return fmt.Sprintf("■  <b>session ended</b> · by %s%s", Esc(Short(by, 40)), recap(s))
 }
 
 // QueueDone is shown when the last track ends.
-const QueueDone = "■  <b>queue finished</b> · nothing left to play\n<i>/play to keep it going</i>"
+func QueueDone(s *cache.Session) string {
+	return "■  <b>that was the last one</b>" + recap(s) + "\n<i>/play to keep it going · /autoplay for endless</i>"
+}
+
+// VoiceChatEnded is shown when the voice chat itself is closed.
+func VoiceChatEnded(s *cache.Session) string {
+	return "■  <b>voice chat ended</b>" + recap(s)
+}
+
+// recap sums up a session: 12 songs · 48 min · mostly Hinata's picks.
+func recap(s *cache.Session) string {
+	if s == nil || s.Songs < 2 {
+		return ""
+	}
+	line := fmt.Sprintf("%d songs · %s", s.Songs, About(int32(time.Since(s.Started).Seconds())))
+	if who, n := s.TopRequester(); who != "" {
+		line += fmt.Sprintf("\nmost picks  <b>%s</b> · %d", Esc(Short(who, 30)), n)
+	}
+	return "\n\n<blockquote>" + line + "</blockquote>"
+}
 
 // NoPlayback is the answer when nothing is playing.
-const NoPlayback = "nothing's playing rn — try /play"
+const NoPlayback = "nothing's playing rn · try /play"
 
 // QueuePopup is the short "up next" list shown in a popup (Telegram allows 200 chars).
 func QueuePopup(queue []*utils.PlayerCache) string {
 	if len(queue) <= 1 {
-		return "queue's empty after this one — /play to add more"
+		return "queue's empty after this one · /play to add more"
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "up next (%d)\n", len(queue)-1)
 	for i, t := range queue[1:] {
-		line := fmt.Sprintf("%d. %s\n", i+1, Short(t.Name, 34))
+		line := fmt.Sprintf("%d. %s\n", i+1, Short(TrackName(t), 34))
 		if b.Len()+len(line) > 185 {
 			b.WriteString("…")
 			break

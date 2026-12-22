@@ -60,5 +60,5 @@ func unmuteHandler(c *td.Client, m *td.Message) error {
 		return err
 	}
 
-	return panelReply(c, m, ui.Unmuted, "unmute")
+	return panelReply(c, m, ui.Unmuted, "play")
 }

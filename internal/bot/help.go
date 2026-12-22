@@ -4,244 +4,256 @@
  *
  *  Licensed under GNU GPL v3
  *  See https://github.com/AshokShau/TgMusicBot
+ *  Modified for Mogger Music (new pages and layout).
  */
 
 package bot
 
 import (
+	"ashokshau/tgmusic/internal/fx"
+	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
-	"html"
 	"strings"
 
 	td "github.com/AshokShau/gotdbot"
 )
 
-func getHelpCategories() map[string]struct {
-	Title   string
-	Content string
-	Markup  *td.ReplyMarkupInlineKeyboard
-} {
-	return map[string]struct {
-		Title   string
-		Content string
-		Markup  *td.ReplyMarkupInlineKeyboard
-	}{
-		"help_user": {
-			Title: "for everyone",
-			Content: `<p>anyone in the gc can use these.</p>
+// helpRow is one line of a help table: {command or button, what it does}.
+type helpRow [2]string
 
-<details open>
-  <summary>playback</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/play [song]</code></td><td>play a song — name, link, or reply to an audio/video. short: <code>/p</code></td></tr>
-    <tr><td><code>/play</code> alone</td><td>admins: plays up to 10 songs from your telegram profile when the vc is idle</td></tr>
-    <tr><td><code>/mix [song]</code></td><td>queue a whole mix of songs like this one</td></tr>
-    <tr><td><code>/vplay [song]</code></td><td>stream the video into the vc. short: <code>/v</code></td></tr>
-    <tr><td><code>/again</code></td><td>play the last song again — right now if the vc is idle, else it joins the queue</td></tr>
-    <tr><td><code>/splay</code>, <code>/svplay</code>, <code>/sfplay</code>, <code>/sfvplay</code></td><td>silent mode — plays without the "now vibing" message (errors still show)</td></tr>
-    <tr><td><code>/sskip</code>, <code>/sstop</code>, <code>/spause</code>, <code>/sresume</code></td><td>same controls, no reply. put an <b>s</b> in front of any playback command</td></tr>
-    <tr><td><code>/fplay [song]</code></td><td>admins: play it right now, cutting the line</td></tr>
-    <tr><td><code>/fvplay [song]</code></td><td>admins: same, but video</td></tr>
-  </table>
-</details>
+type helpSection struct {
+	title string
+	rows  []helpRow
+}
 
-<details>
-  <summary>general</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/start</code></td><td>check i'm alive</td></tr>
-    <tr><td><code>/help</code></td><td>this menu</td></tr>
-    <tr><td><code>/ping</code></td><td>how fast i'm responding</td></tr>
-    <tr><td><code>/privacy</code></td><td>what data i keep</td></tr>
-    <tr><td><code>/queue</code></td><td>what's playing + what's next</td></tr>
-  </table>
-</details>`,
-			Markup: utils.BackHelpMenuKeyboard(),
+type helpPage struct {
+	title, intro string
+	sections     []helpSection
+	outro        string
+}
+
+var helpPages = map[string]helpPage{
+	"help_user": {
+		title: "for everyone",
+		intro: "anyone in the group can use these.",
+		sections: []helpSection{
+			{"play something", []helpRow{
+				{"/play song", "a name, a link, or reply to an audio or video · short: /p"},
+				{"/search song", "shows five matches, you tap the right one"},
+				{"/vplay song", "streams the video · short: /v"},
+				{"/mix song", "lines up a whole mix of songs like this one"},
+				{"/again", "brings the last song back"},
+				{"/history", "the last ten songs, tap one to replay it"},
+			}},
+			{"look something up", []helpRow{
+				{"/np", "brings the player to the bottom of the chat"},
+				{"/queue", "what's on and what's next"},
+				{"/lyrics", "words of the current song, or /lyrics song name"},
+				{"/top", "the group's chart: day, week or month"},
+				{"/ping", "how fast i'm responding"},
+				{"/privacy", "what data i keep"},
+			}},
+			{"play without a message", []helpRow{
+				{"/splay song", "put an s in front: the music plays, i stay quiet"},
+				{"/sskip /spause /sstop", "works for the controls too"},
+			}},
 		},
-		"help_admin": {
-			Title: "for admins",
-			Content: `<p>group admins and people they /auth.</p>
-
-<details open>
-  <summary>controls</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/skip</code></td><td>next song pls</td></tr>
-    <tr><td><code>/pause</code></td><td>hold up</td></tr>
-    <tr><td><code>/resume</code></td><td>and we're back</td></tr>
-    <tr><td><code>/stop</code>, <code>/end</code></td><td>end the session and clear the queue</td></tr>
-    <tr><td><code>/seek [seconds]</code></td><td>jump ahead in the song</td></tr>
-    <tr><td><code>/replay</code></td><td>restart the current song from 0:00</td></tr>
-    <tr><td><code>/mute</code></td><td>shh (keeps playing silently)</td></tr>
-    <tr><td><code>/unmute</code></td><td>volume back</td></tr>
-  </table>
-</details>
-
-<details>
-  <summary>queue & access</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/remove [number]</code></td><td>kick a song out of the queue</td></tr>
-    <tr><td><code>/loop [0-10]</code></td><td>put the current song on repeat</td></tr>
-    <tr><td><code>/auth</code></td><td>(reply) let someone use admin controls</td></tr>
-    <tr><td><code>/unauth</code></td><td>take that back</td></tr>
-    <tr><td><code>/authlist</code></td><td>who's authorized here</td></tr>
-    <tr><td><code>/join [link]</code></td><td>bring the assistant into the group</td></tr>
-    <tr><td><code>/reload</code></td><td>refresh the admin list (after promoting someone)</td></tr>
-  </table>
-</details>`,
-			Markup: utils.BackHelpMenuKeyboard(),
+	},
+	"help_admin": {
+		title: "for admins",
+		intro: "group admins and people they /auth. /settings can open the controls to everyone.",
+		sections: []helpSection{
+			{"controls", []helpRow{
+				{"/pause /resume", "hold it, carry on"},
+				{"/skip", "next song"},
+				{"/stop", "ends the session and clears the queue · also /end"},
+				{"/seek 30", "jumps 30 seconds ahead"},
+				{"/replay", "starts the song over"},
+				{"/loop 3", "repeats the song 3 times, /loop 0 stops it"},
+				{"/mute /unmute", "keeps running, silently"},
+				{"/fplay song", "plays right now and cuts the line · /fvplay for video"},
+			}},
+			{"people and setup", []helpRow{
+				{"/auth /unauth", "reply to someone: let them use the controls, or stop that"},
+				{"/authlist", "who is allowed here"},
+				{"/settings", "who can play, card style, vote skip, clean-up"},
+				{"/join", "brings the assistant into the group"},
+				{"/reload", "refreshes the admin list after a promotion"},
+			}},
 		},
-		"help_buttons": {
-			Title: "player buttons",
-			Content: `<p>every song comes with a now-playing card and these buttons. queue is open to everyone, the rest follow /settings → who can control.</p>
-
-<details open>
-  <summary>the panel</summary>
-  <table bordered striped>
-    <tr><th>button</th><th>what it does</th></tr>
-    <tr><td>↺</td><td>replay — start the song over from 0:00</td></tr>
-    <tr><td>◂◂ · ▸▸</td><td>rewind / skip ahead 10 seconds</td></tr>
-    <tr><td>❚❚ · ▸</td><td>pause / resume</td></tr>
-    <tr><td>▸▸|</td><td>skip to the next song</td></tr>
-    <tr><td>↻ loop</td><td>repeat this song (up to 10x) — tap again to stop</td></tr>
-    <tr><td>mute</td><td>silence the vc without stopping</td></tr>
-    <tr><td>≡ queue</td><td>peek at what's next (popup, anyone can tap)</td></tr>
-    <tr><td>+ save</td><td>add the song to your playlist · /myplaylists</td></tr>
-    <tr><td>■ stop</td><td>end the session and clear the queue</td></tr>
-  </table>
-</details>
-
-<details>
-  <summary>after the session</summary>
-  <p>when the queue runs out or someone hits stop, tap <b>↺ play it again</b> to bring the last song back — or send <code>/again</code>.</p>
-</details>`,
-			Markup: utils.BackHelpMenuKeyboard(),
+	},
+	"help_buttons": {
+		title: "player buttons",
+		intro: "every song comes with a card and these buttons. queue, lyrics and the time bar are open to everyone, the rest follow /settings.",
+		sections: []helpSection{
+			{"the player", []helpRow{
+				{"1:12 ▰▰▰▱▱ 4:28", "moves with the song, tap it for the time left"},
+				{"↺", "starts the song over"},
+				{"◂◂ ▸▸", "10 seconds back or ahead"},
+				{"❚❚ ▸", "pause, resume"},
+				{"▸▸|", "next song"},
+				{"↻ loop", "repeats the song, tap again to stop"},
+				{"≡ queue", "a quick look at what's next"},
+				{"♪ sound", "effects, speed, volume and mute"},
+				{"lyrics", "the lines being sung right now"},
+				{"+ save", "adds the song to your playlist"},
+				{"■ stop", "ends the session"},
+			}},
+			{"after the last song", []helpRow{
+				{"↺ play it again", "brings the last song back, same as /again"},
+			}},
 		},
-		"help_devs": {
-			Title: "for devs",
-			Content: `<p>bot owner and devs only.</p>
-
-<details open>
-  <summary>system</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/stats</code></td><td>bot, server and db stats</td></tr>
-    <tr><td><code>/av</code></td><td>every vc i'm in right now</td></tr>
-    <tr><td><code>/clearass</code></td><td>reset every assistant</td></tr>
-    <tr><td><code>/leaveall</code></td><td>leave every vc</td></tr>
-    <tr><td><code>/logger</code></td><td>log settings</td></tr>
-  </table>
-</details>`,
-			Markup: utils.BackHelpMenuKeyboard(),
+	},
+	"help_sound": {
+		title: "sound + effects",
+		intro: "changes the sound for the whole vc, live. it goes back to normal when the session ends.",
+		sections: []helpSection{
+			{"effects", effectRows()},
+			{"dials", []helpRow{
+				{"/speed 1.25", "0.5x to 2x, the pitch stays the same"},
+				{"/volume 80", "10 to 200"},
+				{"/fx off", "back to the original sound"},
+			}},
 		},
-		"help_owner": {
-			Title: "for the owner",
-			Content: `<p>the group owner runs the show.</p>
-
-<details open>
-  <summary>settings</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/settings</code></td><td>who can /play, who can control, auto-delete, silent mode, autoplay, language</td></tr>
-  </table>
-</details>`,
-			Markup: utils.BackHelpMenuKeyboard(),
+		outro: "all of it is on the ♪ sound button too.",
+	},
+	"help_queue": {
+		title: "queue + charts",
+		intro: "everyone can look, admins can rearrange.",
+		sections: []helpSection{
+			{"the queue", []helpRow{
+				{"/queue", "the full list with waiting time and buttons"},
+				{"/shuffle", "mixes up the order"},
+				{"/move 5 1", "#5 becomes #1"},
+				{"/jump 3", "plays #3 right now, the others keep their place"},
+				{"/remove 2", "takes #2 out"},
+				{"/clear", "empties the queue, the current song plays on"},
+				{"/autoplay", "similar songs when the queue runs out"},
+			}},
+			{"the group's taste", []helpRow{
+				{"/top", "the most played songs as a poster · /top day, /top month"},
+				{"/history", "the last ten songs"},
+			}},
+			{"vote skip", []helpRow{
+				{"▸▸| or /skip", "turn it on in /settings: 3 members together can skip, and your own song you can skip alone"},
+			}},
 		},
-		"help_playlist": {
-			Title: "playlists",
-			Content: `<p>your own playlists — tap save on the player to add the current song.</p>
-
-<details open>
-  <summary>manage</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/createplaylist</code></td><td>make a new playlist</td></tr>
-    <tr><td><code>/deleteplaylist</code></td><td>delete one of yours</td></tr>
-    <tr><td><code>/addtoplaylist</code></td><td>add a song to it</td></tr>
-    <tr><td><code>/removefromplaylist</code></td><td>take a song out</td></tr>
-    <tr><td><code>/playlistinfo</code></td><td>see what's inside</td></tr>
-    <tr><td><code>/myplaylists</code></td><td>all your playlists</td></tr>
-  </table>
-</details>`,
-			Markup: utils.BackHelpMenuKeyboard(),
+	},
+	"help_playlist": {
+		title: "playlists",
+		intro: "yours, and they work in every group i'm in.",
+		sections: []helpSection{
+			{"use them", []helpRow{
+				{"+ save", "on the player: adds the current song"},
+				{"/myplaylists", "all of yours with their ids"},
+				{"/play id", "plays the whole playlist"},
+				{"/playlistinfo id", "what's inside"},
+			}},
+			{"edit them", []helpRow{
+				{"/createplaylist name", "makes a new one"},
+				{"/addtoplaylist id link", "adds a song"},
+				{"/removefromplaylist id 2", "takes song #2 out"},
+				{"/deleteplaylist id", "deletes it"},
+			}},
 		},
-		"help_autoplay": {
-			Title: "autoplay",
-			Content: `<p>queue ran out? i'll keep the vibe going with similar songs.</p>
-
-<details open>
-  <summary>autoplay</summary>
-  <table bordered striped>
-    <tr><th>command</th><th>what it does</th></tr>
-    <tr><td><code>/autoplay</code></td><td>turn it on or off for this group</td></tr>
-  </table>
-</details>`,
-			Markup: utils.BackHelpMenuKeyboard(),
+	},
+	"help_owner": {
+		title: "for the group owner",
+		intro: "send /settings in your group. tap a value to change it, tap a name to see what it does.",
+		sections: []helpSection{
+			{"in /settings", []helpRow{
+				{"who can /play", "everyone or admins"},
+				{"who can control", "everyone or admins"},
+				{"vote skip", "3 members can skip together"},
+				{"card style", "vinyl, poster, cinema, or a mix"},
+				{"autoplay", "never stop when the queue ends"},
+				{"silent mode", "music without player messages"},
+				{"delete commands", "cleans up the commands people send"},
+				{"delete my posts", "cleans up after me in 2 to 7 minutes"},
+			}},
 		},
+	},
+	"help_devs": {
+		title: "for devs",
+		intro: "only for whoever runs this bot.",
+		sections: []helpSection{
+			{"system", []helpRow{
+				{"/stats", "bot, server and database"},
+				{"/av", "every vc i'm in right now"},
+				{"/broadcast", "reply to a message to send it everywhere"},
+				{"/clearass", "resets every assistant"},
+				{"/leaveall", "leaves every group call"},
+				{"/logger on", "song log in the log channel"},
+			}},
+		},
+	},
+}
+
+func effectRows() []helpRow {
+	var out []helpRow
+	for _, p := range fx.Presets {
+		out = append(out, helpRow{"/fx " + p.Key, p.About})
 	}
+	return out
+}
+
+func (p helpPage) html() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "<h3>%s</h3>\n<p>%s</p>\n", ui.Esc(p.title), ui.Esc(p.intro))
+	for i, s := range p.sections {
+		open := ""
+		if i == 0 {
+			open = " open"
+		}
+		fmt.Fprintf(&b, "<details%s><summary>%s</summary><table bordered striped>", open, ui.Esc(s.title))
+		for _, r := range s.rows {
+			fmt.Fprintf(&b, "<tr><td><code>%s</code></td><td>%s</td></tr>", ui.Esc(r[0]), ui.Esc(r[1]))
+		}
+		b.WriteString("</table></details>\n")
+	}
+	if p.outro != "" {
+		b.WriteString("<p><i>" + ui.Esc(p.outro) + "</i></p>")
+	}
+	return b.String()
+}
+
+func helpHomeHTML(name string) string {
+	return "<h3>the commands</h3>\n" +
+		"<p>hey " + ui.Esc(name) + ", pick a page below. the <b>/</b> button next to the message box lists the main ones.</p>\n" +
+		"<details open><summary>first time?</summary>" +
+		"<p><b>1</b> · add me to your group and make me admin</p>" +
+		"<p><b>2</b> · start a voice chat</p>" +
+		"<p><b>3</b> · send <code>/play song name</code></p>" +
+		"</details>"
 }
 
 func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	data := cb.DataString()
 
-	user, err := c.GetUser(cb.SenderUserId)
-	if err != nil {
-		user = &td.User{FirstName: "there", Id: cb.SenderUserId}
+	name := "there"
+	if user, err := c.GetUser(cb.SenderUserId); err == nil {
+		name = user.FirstName
 	}
 
-	helpCategories := getHelpCategories()
-
-	if strings.Contains(data, "help_all") {
-		_ = cb.Answer(c, "commands", nil)
-		response := fmt.Sprintf(
-			"<h3>the commands</h3>\n"+
-				"<p>hey %s — pick a menu below. tip: the <b>/</b> button next to the message box lists every command.</p>\n\n"+
-				"<details open><summary>quick start</summary>"+
-				"<p>1️⃣ add me to the group and make me admin</p>"+
-				"<p>2️⃣ start a voice chat</p>"+
-				"<p>3️⃣ send <code>/play song name</code> — or <code>/vplay</code> for video</p>"+
-				"</details>",
-			html.EscapeString(user.FirstName),
-		)
-
-		richMessage := &td.InputRichMessage{
-			Source: &td.RichMessageSourceHtml{
-				Text: response,
-			},
-		}
-		_, _ = c.EditRichMessage(cb.ChatId, cb.MessageId, richMessage, &td.EditRichMessageOpts{ReplyMarkup: utils.HelpMenuKeyboard()})
+	var text, note string
+	markup := utils.BackHelpMenuKeyboard()
+	switch page, ok := helpPages[data]; {
+	case strings.Contains(data, "help_all"):
+		text, note, markup = helpHomeHTML(name), "commands", utils.HelpMenuKeyboard()
+	case strings.Contains(data, "help_back"):
+		text, note, markup = welcomeHTML(name, c.Me().FirstName), "home", utils.AddMeMarkup(c.Me().Usernames.EditableUsername)
+	case ok:
+		text, note = page.html(), page.title
+	default:
+		_ = cb.Answer(c, "that page doesn't exist anymore, open /help again", &td.CallbackAnswerOpts{ShowAlert: true})
 		return nil
 	}
 
-	if strings.Contains(data, "help_back") {
-		_ = cb.Answer(c, "home", nil)
-
-		response := welcomeHTML(user.FirstName, c.Me().FirstName)
-
-		richMessage := &td.InputRichMessage{
-			Source: &td.RichMessageSourceHtml{
-				Text: response,
-			},
-		}
-		_, _ = c.EditRichMessage(cb.ChatId, cb.MessageId, richMessage, &td.EditRichMessageOpts{ReplyMarkup: utils.AddMeMarkup(c.Me().Usernames.EditableUsername)})
-		return nil
+	_ = cb.Answer(c, note, nil)
+	rich := &td.InputRichMessage{Source: &td.RichMessageSourceHtml{Text: text}}
+	if _, err := c.EditRichMessage(cb.ChatId, cb.MessageId, rich, &td.EditRichMessageOpts{ReplyMarkup: markup}); err != nil {
+		c.Logger.Warn("help page failed", "page", data, "error", err)
 	}
-
-	if category, ok := helpCategories[data]; ok {
-		_ = cb.Answer(c, category.Title, nil)
-		response := fmt.Sprintf("<h3>%s</h3>\n\n%s", category.Title, category.Content)
-		richMessage := &td.InputRichMessage{
-			Source: &td.RichMessageSourceHtml{
-				Text: response,
-			},
-		}
-		_, _ = c.EditRichMessage(cb.ChatId, cb.MessageId, richMessage, &td.EditRichMessageOpts{ReplyMarkup: category.Markup})
-		return nil
-	}
-
-	_ = cb.Answer(c, "that menu doesn't exist", &td.CallbackAnswerOpts{ShowAlert: true})
 	return nil
 }

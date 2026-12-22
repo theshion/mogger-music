@@ -54,20 +54,24 @@ func TestRenderSamples(t *testing.T) {
 		{"paused", Card{Title: "Blinding Lights", Artist: "The Weeknd", Duration: 200, Requester: "Mogger",
 			Platform: "spotify", Status: "Paused"}, fakeCover(640, 640, 0)},
 	}
-	for _, tc := range cards {
-		img := Render(tc.card, tc.art)
-		if img.Bounds().Dx() != W || img.Bounds().Dy() != H {
-			t.Fatalf("%s: size %v", tc.name, img.Bounds())
+	for _, style := range []string{StyleVinyl, StylePoster, StyleCinema} {
+		for _, tc := range cards {
+			tc.card.Style = style
+			tc.name = style + "-" + tc.name
+			img := Render(tc.card, tc.art)
+			if img.Bounds().Dx() != W || img.Bounds().Dy() != H {
+				t.Fatalf("%s: size %v", tc.name, img.Bounds())
+			}
+			if out == "" {
+				continue
+			}
+			f, err := os.Create(filepath.Join(out, tc.name+".jpg"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = jpeg.Encode(f, img, &jpeg.Options{Quality: 90})
+			_ = f.Close()
 		}
-		if out == "" {
-			continue
-		}
-		f, err := os.Create(filepath.Join(out, tc.name+".jpg"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = jpeg.Encode(f, img, &jpeg.Options{Quality: 90})
-		_ = f.Close()
 	}
 }
 

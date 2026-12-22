@@ -14,6 +14,7 @@ type PlayerCache struct {
 	Name      string `json:"name"`
 	Loop      int    `json:"loop"`
 	User      string `json:"user"`
+	UserID    int64  `json:"user_id"`
 	FilePath  string `json:"file_path"`
 	Thumbnail string `json:"thumbnail"`
 	TrackID   string `json:"track_id"`

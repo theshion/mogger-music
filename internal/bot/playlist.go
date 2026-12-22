@@ -11,6 +11,8 @@ package bot
 import (
 	"ashokshau/tgmusic/internal/db"
 	"ashokshau/tgmusic/internal/downloader"
+	"ashokshau/tgmusic/internal/ui"
+	"ashokshau/tgmusic/internal/utils"
 	"fmt"
 	"html"
 	"strconv"
@@ -37,7 +39,7 @@ func createPlaylistHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(userPlaylists) >= 10 {
-		_, _ = m.ReplyText(c, "10 playlists max — delete one with /deleteplaylist", nil)
+		_, _ = m.ReplyText(c, "10 playlists max · /deleteplaylist makes room", nil)
 		return td.EndGroups
 	}
 
@@ -54,8 +56,8 @@ func createPlaylistHandler(c *td.Client, m *td.Message) error {
 	_, err = m.ReplyText(
 		c,
 		fmt.Sprintf(
-			"Playlist <b>%s</b> has been created successfully.\nID: <code>%s</code>",
-			args,
+			"✓  <b>%s</b> is ready\nid: <code>%s</code>\n<i>tap + save on the player, or /addtoplaylist</i>",
+			html.EscapeString(args),
 			playlistID,
 		),
 		replyOpts,
@@ -73,7 +75,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 	if args == "" {
 		_, err := m.ReplyText(
 			c,
-			"<b>Usage:</b> /deleteplaylist [playlist id]",
+			"<code>/deleteplaylist playlist id</code>",
 			&td.SendMessageOpts{ParseMode: "HTML"},
 		)
 		return err
@@ -83,7 +85,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			"The specified playlist could not be found. Please check the playlist ID.",
+			"playlist not found · /myplaylists shows your ids",
 			nil,
 		)
 		return err
@@ -92,7 +94,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 	if playlist.UserID != userID {
 		_, err := m.ReplyText(
 			c,
-			"You can only delete playlists that you created.",
+			"that's not your playlist",
 			nil,
 		)
 		return err
@@ -125,7 +127,7 @@ func addToPlaylistHandler(c *td.Client, m *td.Message) error {
 	if len(args) != 2 {
 		_, err := m.ReplyText(
 			c,
-			"<b>Usage:</b> /addtoplaylist [playlist id] [song url]",
+			"<code>/addtoplaylist playlist id song url</code>",
 			&td.SendMessageOpts{ParseMode: "HTML"},
 		)
 		return err
@@ -138,7 +140,7 @@ func addToPlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			"The specified playlist could not be found. Please verify the playlist ID.",
+			"playlist not found · /myplaylists shows your ids",
 			nil,
 		)
 		return err
@@ -222,7 +224,7 @@ func removeFromPlaylistHandler(c *td.Client, m *td.Message) error {
 	if len(args) != 2 {
 		_, err := m.ReplyText(
 			c,
-			"<b>Usage:</b> /removefromplaylist [playlist id] [song number or url]",
+			"<code>/removefromplaylist playlist id song number or url</code>",
 			&td.SendMessageOpts{ParseMode: "HTML"},
 		)
 		return err
@@ -282,7 +284,7 @@ func playlistInfoHandler(c *td.Client, m *td.Message) error {
 	if args == "" {
 		_, err := m.ReplyText(
 			c,
-			"<b>Usage:</b> /playlistinfo [playlist id]",
+			"<code>/playlistinfo playlist id</code>",
 			&td.SendMessageOpts{ParseMode: "HTML"},
 		)
 		return err
@@ -294,61 +296,30 @@ func playlistInfoHandler(c *td.Client, m *td.Message) error {
 		return err
 	}
 
-	ownerName := "Unknown"
+	ownerName := "unknown"
 	if owner, err := c.GetUser(playlist.UserID); err == nil && owner != nil {
 		ownerName = owner.FirstName
 	}
 
-	var songs []string
-	for i, song := range playlist.Songs {
-		songs = append(songs, fmt.Sprintf("%d. %s (%s)", i+1, song.Name, song.URL))
-	}
-
-	text := fmt.Sprintf(
-		"<b>Playlist Info</b>\n\n<b>Name:</b> %s\n<b>Owner:</b> %s\n<b>Songs:</b> %d\n\n%s",
-		playlist.Name,
-		ownerName,
-		len(playlist.Songs),
-		strings.Join(songs, "\n"),
-	)
-
-	if len([]rune(text)) > 3000 {
-		var sb strings.Builder
-		sb.WriteString("<h5>Playlist Info</h5>")
-		sb.WriteString(fmt.Sprintf("<p><b>Name:</b> %s<br><b>Owner:</b> %s<br><b>Songs:</b> %d</p>", html.EscapeString(playlist.Name), html.EscapeString(ownerName), len(playlist.Songs)))
-		sb.WriteString("<details>")
-		sb.WriteString("<summary><b>Click to View Songs</b></summary>")
-		sb.WriteString("<br>")
-		sb.WriteString("<table bordered striped>")
-		sb.WriteString("<tr>")
-		sb.WriteString("<th align='center'><b>#</b></th>")
-		sb.WriteString("<th align='left'><b>Song Title</b></th>")
-		sb.WriteString("</tr>")
-
+	var b strings.Builder
+	fmt.Fprintf(&b, "<h3>%s</h3>\n<p>by %s · %d songs · <code>/play %s</code></p>\n",
+		ui.Esc(playlist.Name), ui.Esc(ownerName), len(playlist.Songs), ui.Esc(playlist.ID))
+	if len(playlist.Songs) > 0 {
+		b.WriteString("<details open><summary>songs</summary><table bordered striped>")
 		for i, song := range playlist.Songs {
-			trackName := html.EscapeString(song.Name)
-			trackURL := html.EscapeString(song.URL)
-			var trackLink string
-			if trackURL != "" {
-				trackLink = fmt.Sprintf("<a href='%s'>%s</a>", trackURL, trackName)
-			} else {
-				trackLink = trackName
+			if i == 100 { // longer tables no longer fit one message
+				fmt.Fprintf(&b, "<tr><td></td><td>…and %d more</td><td></td></tr>", len(playlist.Songs)-i)
+				break
 			}
-
-			sb.WriteString("<tr>")
-			sb.WriteString(fmt.Sprintf("<td align='center'>%d</td>", i+1))
-			sb.WriteString(fmt.Sprintf("<td align='left'>%s</td>", trackLink))
-			sb.WriteString("</tr>")
+			name := ui.Esc(ui.Short(utils.CleanTitle(song.Name), 60))
+			if strings.HasPrefix(song.URL, "http") {
+				name = fmt.Sprintf("<a href=\"%s\">%s</a>", ui.Esc(song.URL), name)
+			}
+			fmt.Fprintf(&b, "<tr><td>%d</td><td>%s</td><td>%s</td></tr>", i+1, name, ui.Dur(song.Duration))
 		}
-		sb.WriteString("</table>")
-		sb.WriteString("</details>")
-
-		richMessage := &td.InputRichMessage{Source: &td.RichMessageSourceHtml{Text: sb.String()}}
-		_, err = m.ReplyRichMessage(c, richMessage, nil)
-		return err
+		b.WriteString("</table></details>")
 	}
-
-	_, err = m.ReplyText(c, text, &td.SendMessageOpts{ParseMode: "HTML"})
+	_, err = m.ReplyRichMessage(c, &td.InputRichMessage{Source: &td.RichMessageSourceHtml{Text: b.String()}}, nil)
 	return err
 }
 
@@ -364,7 +335,7 @@ func myPlaylistsHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(playlists) == 0 {
-		_, err := m.ReplyText(c, "no playlists yet — tap save on the player or /createplaylist", nil)
+		_, err := m.ReplyText(c, "no playlists yet · tap + save on the player, or /createplaylist", nil)
 		return err
 	}
 

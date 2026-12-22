@@ -12,6 +12,7 @@ import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/calls"
 	"ashokshau/tgmusic/internal/db"
+	"ashokshau/tgmusic/internal/thumb"
 	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
@@ -25,20 +26,32 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	data := cb.DataString()
 	chatID := cb.ChatId
 
-	// Anyone may peek at the queue; it changes nothing.
-	if data == "play_queue" {
+	// Looking is free for everyone: the queue, the time and the lyrics change nothing.
+	switch data {
+	case "play_queue":
 		_ = cb.Answer(c, ui.QueuePopup(cache.ChatCache.GetQueue(chatID)), &td.CallbackAnswerOpts{ShowAlert: true})
 		return nil
-	}
-
-	if data == "play_again" {
+	case "play_time":
+		_ = cb.Answer(c, ui.TimePopup(chatID), &td.CallbackAnswerOpts{ShowAlert: true})
+		return nil
+	case "play_lyrics":
+		return lyricsPopup(c, cb)
+	case "play_add_to_list":
+		return saveSong(c, cb)
+	case "play_again":
 		if !playModeCB(c, cb) {
 			return td.EndGroups
 		}
 		return playAgain(c, cb)
 	}
 
-	if !adminModeCB(c, cb) {
+	if data == "play_skip" && cache.ChatCache.IsActive(chatID) {
+		allowed, note := maySkip(chatID, cb.SenderUserId)
+		if !allowed {
+			_ = cb.Answer(c, note, &td.CallbackAnswerOpts{ShowAlert: true})
+			return td.EndGroups
+		}
+	} else if !adminModeCB(c, cb) {
 		return td.EndGroups
 	}
 
@@ -46,28 +59,19 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	if err != nil {
 		user = &td.User{FirstName: "someone", Id: cb.SenderUserId}
 	}
-	idle := func() {
-		_ = cb.Answer(c, ui.NoPlayback, nil)
-		_ = ui.EditPanel(c, chatID, cb.MessageId, "<b>nothing playing</b> · /play to start the vibe", utils.ControlButtons(""))
-	}
-
-	if !cache.ChatCache.IsActive(chatID) {
-		idle()
-		return nil
-	}
 
 	currentTrack := cache.ChatCache.GetPlayingTrack(chatID)
 	if currentTrack == nil {
-		idle()
+		_ = cb.Answer(c, ui.NoPlayback, nil)
+		_ = ui.EditPanel(c, chatID, cb.MessageId, "■  <b>nothing playing</b> · /play to start", utils.EndedButtons())
 		return nil
 	}
 
 	panel := func(status, mode string) {
-		looping := cache.ChatCache.GetLoopCount(chatID) > 0
-		_ = ui.EditPanel(c, chatID, cb.MessageId, ui.NowPlaying(currentTrack, status, user.FirstName), utils.PlayerButtons(mode, looping))
+		ui.ShowPlayer(c, chatID, cb.MessageId, mode, status, user.FirstName)
 	}
 	fail := func(what string) {
-		_ = cb.Answer(c, "couldn't"+what+" rn, try again", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, "couldn't "+what+" rn, try again", &td.CallbackAnswerOpts{ShowAlert: true})
 	}
 	seek := func(delta int, replay bool) {
 		if currentTrack.Duration <= 0 {
@@ -85,7 +89,7 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		}
 		if err := calls.Calls.SeekTo(c, chatID, pos); err != nil {
 			if delta > 0 {
-				_ = cb.Answer(c, "▸▸ almost over already — try ▸▸| skip", nil)
+				_ = cb.Answer(c, "almost over already · ▸▸| skips", nil)
 				return
 			}
 			fail("seek")
@@ -95,9 +99,9 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		case replay:
 			_ = cb.Answer(c, "↺ from the top", nil)
 		case delta < 0:
-			_ = cb.Answer(c, "◂◂ "+ui.Dur(int32(max(pos, 0))), nil)
+			_ = cb.Answer(c, "◂◂ "+thumb.FormatDuration(int32(max(pos, 0))), nil)
 		default:
-			_ = cb.Answer(c, "▸▸ "+ui.Dur(int32(pos)), nil)
+			_ = cb.Answer(c, "▸▸ "+thumb.FormatDuration(int32(pos)), nil)
 		}
 		panel(ui.Playing, "play")
 	}
@@ -123,27 +127,28 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 			cache.ChatCache.SetLoopCount(chatID, 10)
 			_ = cb.Answer(c, "↻ on repeat (10x) · tap again to stop", nil)
 		}
-		panel(ui.Playing, "play")
+		ui.RefreshPanel(c, chatID)
 		return nil
 
-	case strings.Contains(data, "play_skip"):
-		if err := calls.Calls.PlayNext(c, chatID); err != nil {
-			fail("skip")
-			return nil
-		}
+	case data == "play_skip":
 		_ = cb.Answer(c, "▸▸| skipped", nil)
-		_ = c.DeleteMessages(chatID, []int64{cb.MessageId}, &td.DeleteMessagesOpts{Revoke: true})
+		if err := calls.Calls.PlayNext(c, chatID); err != nil {
+			c.Logger.Warn("skip failed", "error", err)
+		}
 		return nil
 
-	case strings.Contains(data, "play_stop"):
+	case data == "play_stop":
 		if err := calls.Calls.Stop(chatID, false); err != nil {
 			fail("stop")
 			return nil
 		}
 		_ = cb.Answer(c, "■ session ended", nil)
-		return ui.EditPanel(c, chatID, cb.MessageId, ui.Stopped(user.FirstName), utils.EndedButtons())
+		if id := ui.ForgetPanel(chatID); id != 0 && id != cb.MessageId {
+			_ = c.DeleteMessages(chatID, []int64{id}, &td.DeleteMessagesOpts{Revoke: true})
+		}
+		return ui.EditPanel(c, chatID, cb.MessageId, ui.Stopped(user.FirstName, cache.Sessions.Take(chatID)), utils.EndedButtons())
 
-	case strings.Contains(data, "play_pause"):
+	case data == "play_pause":
 		if _, err = calls.Calls.Pause(chatID); err != nil {
 			fail("pause")
 			return nil
@@ -152,72 +157,31 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		panel(ui.Paused, "pause")
 		return nil
 
-	case strings.Contains(data, "play_resume"):
+	case data == "play_resume":
 		if _, err := calls.Calls.Resume(chatID); err != nil {
 			fail("resume")
 			return nil
 		}
 		_ = cb.Answer(c, "▸ back on", nil)
-		panel(ui.Resumed, "resume")
+		panel(ui.Playing, "play")
 		return nil
 
-	case strings.Contains(data, "play_unmute"):
+	case data == "play_unmute":
 		if _, err := calls.Calls.Unmute(chatID); err != nil {
 			fail("unmute")
 			return nil
 		}
 		_ = cb.Answer(c, "unmuted", nil)
-		panel(ui.Unmuted, "unmute")
+		panel(ui.Playing, "play")
 		return nil
 
-	case strings.Contains(data, "play_mute"):
+	case data == "play_mute":
 		if _, err := calls.Calls.Mute(chatID); err != nil {
 			fail("mute")
 			return nil
 		}
 		_ = cb.Answer(c, "muted", nil)
 		panel(ui.Muted, "mute")
-		return nil
-
-	case strings.Contains(data, "play_add_to_list"):
-		playlists, err := db.Instance.GetUserPlaylists(cb.SenderUserId)
-		if err != nil {
-			_ = cb.Answer(c, "couldn't open your playlists", nil)
-			return nil
-		}
-
-		var playlistID string
-		if len(playlists) == 0 {
-			playlistID, err = db.Instance.CreatePlaylist("saved from the vc", cb.SenderUserId)
-			if err != nil {
-				_ = cb.Answer(c, "couldn't make a playlist for you", nil)
-				return nil
-			}
-		} else {
-			playlistID = playlists[0].ID
-		}
-
-		song := db.Song{
-			URL:      currentTrack.URL,
-			Name:     currentTrack.Name,
-			TrackID:  currentTrack.TrackID,
-			Duration: currentTrack.Duration,
-			Platform: currentTrack.Platform,
-		}
-
-		err = db.Instance.AddSongToPlaylist(playlistID, song)
-		if err != nil {
-			_ = cb.Answer(c, "couldn't save that one", nil)
-			return nil
-		}
-
-		playlist, err := db.Instance.GetPlaylist(playlistID)
-		if err != nil {
-			_ = cb.Answer(c, "playlist not found", nil)
-			return nil
-		}
-
-		_ = cb.Answer(c, fmt.Sprintf("saved to \"%s\" · /myplaylists", ui.Short(playlist.Name, 40)), nil)
 		return nil
 
 	case strings.HasPrefix(data, "play_now_"):
@@ -238,7 +202,7 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 
 		_ = cb.Answer(c, "▸ playing it now", nil)
 		if err = calls.Calls.PlayNext(c, chatID); err != nil {
-			_ = cb.Answer(c, "couldn't play that one", nil)
+			c.Logger.Warn("play now failed", "error", err)
 			return nil
 		}
 
@@ -246,8 +210,73 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		return nil
 	}
 
-	panel(ui.Playing, "play")
+	ui.RefreshPanel(c, chatID)
 	return nil
+}
+
+// saveSong adds the current song to the tapper's first playlist, making one if needed.
+func saveSong(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
+	answer := func(text string) error {
+		_ = cb.Answer(c, text, nil)
+		return nil
+	}
+	track := cache.ChatCache.GetPlayingTrack(cb.ChatId)
+	if track == nil {
+		return answer(ui.NoPlayback)
+	}
+	if track.Platform == utils.Telegram {
+		return answer("telegram files can't be saved, only songs from links or search")
+	}
+	playlists, err := db.Instance.GetUserPlaylists(cb.SenderUserId)
+	if err != nil {
+		return answer("couldn't open your playlists")
+	}
+	var id, name string
+	if len(playlists) == 0 {
+		name = "saved from the vc"
+		if id, err = db.Instance.CreatePlaylist(name, cb.SenderUserId); err != nil {
+			return answer("couldn't make a playlist for you")
+		}
+	} else {
+		id, name = playlists[0].ID, playlists[0].Name
+		for _, song := range playlists[0].Songs {
+			if song.TrackID == track.TrackID {
+				return answer("✓ already in your playlist")
+			}
+		}
+	}
+	if err = db.Instance.AddSongToPlaylist(id, db.Song{
+		URL: track.URL, Name: track.Name, TrackID: track.TrackID, Duration: track.Duration, Platform: track.Platform,
+	}); err != nil {
+		return answer("couldn't save that one")
+	}
+	return answer(fmt.Sprintf("✓ saved to \"%s\" · /myplaylists", ui.Short(name, 40)))
+}
+
+// skipVotes is how many members it takes to skip when only admins control the player.
+const skipVotes = 3
+
+// maySkip decides whether a member can skip the current song: admins always, and with
+// "vote skip" on also whoever asked for the song, or enough votes together.
+func maySkip(chatID, userID int64) (bool, string) {
+	if db.Instance.GetAdminMode(chatID) == utils.Everyone || db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
+		return true, ""
+	}
+	track := cache.ChatCache.GetPlayingTrack(chatID)
+	if !db.Instance.GetVoteSkip(chatID) || track == nil {
+		return false, "admins only, bestie"
+	}
+	if track.UserID != 0 && track.UserID == userID {
+		return true, ""
+	}
+	votes, added := cache.Sessions.VoteSkip(chatID, userID, track)
+	if votes >= skipVotes {
+		return true, ""
+	}
+	if !added {
+		return false, fmt.Sprintf("you voted already · %d of %d", votes, skipVotes)
+	}
+	return false, fmt.Sprintf("skip vote %d of %d · %d more to skip", votes, skipVotes, skipVotes-votes)
 }
 
 // playAgain brings back the last song played in the chat: it starts right away when
@@ -265,7 +294,7 @@ func playAgain(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		}
 	}
 	if user, err := c.GetUser(cb.SenderUserId); err == nil {
-		song.User = user.FirstName
+		song.User, song.UserID = user.FirstName, user.Id
 	}
 
 	if cache.ChatCache.IsActive(chatID) {

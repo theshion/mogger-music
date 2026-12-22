@@ -1,6 +1,7 @@
 package calls
 
 import (
+	"ashokshau/tgmusic/internal/fx"
 	"ashokshau/tgmusic/ntgcalls"
 	"fmt"
 )
@@ -23,17 +24,24 @@ func (c *TelegramCalls) clearPlayedTimeOffset(chatID int64) {
 	delete(c.timeOffsets, chatID)
 }
 
+// PlayedTime is the position in the song, in seconds.
 func (c *TelegramCalls) PlayedTime(chatId int64) (uint64, error) {
-	acc, index, err := c.GetAccount(chatId)
+	t, err := c.playedTime(chatId)
+	if err != nil {
+		logger.Warn("Failed to get played time", "error", err, "chat", chatId)
+	}
+	return t, err
+}
+
+func (c *TelegramCalls) playedTime(chatId int64) (uint64, error) {
+	acc, _, err := c.GetAccount(chatId)
 	if err != nil {
 		return 0, err
 	}
-
-	_time, err := acc.binding.Time(chatId, ntgcalls.CaptureStream)
+	elapsed, err := acc.binding.Time(chatId, ntgcalls.CaptureStream)
 	if err != nil {
-		logger.Warn("Failed to get played time", "error", err, "index", index)
 		return 0, fmt.Errorf("failed to get played time: %w", err)
 	}
-
-	return _time + c.getPlayedTimeOffset(chatId), nil
+	// With speed or an effect on, one real second is not one second of the song.
+	return uint64(float64(elapsed)*fx.Get(chatId).Tempo()) + c.getPlayedTimeOffset(chatId), nil
 }

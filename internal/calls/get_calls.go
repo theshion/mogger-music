@@ -61,6 +61,7 @@ func (c *TelegramCalls) OnStreamEnd(callback func(chatID int64, t ntgcalls.Strea
 func (c *TelegramCalls) RegisterHandlers(client *td.Client) {
 	logger = client.Logger
 	c.startAutoLeave(context.Background(), client)
+	c.startLive(client)
 
 	c.mu.RLock()
 	accounts := c.accounts

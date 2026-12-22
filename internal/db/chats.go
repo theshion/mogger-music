@@ -9,10 +9,12 @@
 package db
 
 import (
+	"ashokshau/tgmusic/internal/thumb"
 	"ashokshau/tgmusic/internal/utils"
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -30,6 +32,9 @@ type Chats struct {
 	AutoDelete        bool   `bson:"auto_delete"`
 	AutoDeleteMinutes int    `bson:"auto_delete_minutes"`
 	SilentMode        bool   `bson:"silent_mode"`
+	CardStyle         string `bson:"card_style"`
+	VoteSkip          bool   `bson:"vote_skip"`
+	Autoplay          bool   `bson:"autoplay"`
 }
 
 // getChat retrieves a chat's data from the cache or database.
@@ -160,6 +165,39 @@ func (db *Database) SetCmdDelete(chatID int64, cmdDelete bool) error {
 		db.chatCache.Delete(toKey(chatID))
 	}
 	return err
+}
+
+// GetCardStyle is the now-playing picture a group picked (default vinyl).
+func (db *Database) GetCardStyle(chatID int64) string {
+	chat, _ := db.getChat(chatID)
+	if chat == nil || !slices.Contains(thumb.Styles, chat.CardStyle) {
+		return thumb.StyleVinyl
+	}
+	return chat.CardStyle
+}
+
+func (db *Database) SetCardStyle(chatID int64, style string) error {
+	return db.setCleanField(chatID, "card_style", style)
+}
+
+// GetVoteSkip reports whether members may skip by vote when only admins control the player.
+func (db *Database) GetVoteSkip(chatID int64) bool {
+	chat, _ := db.getChat(chatID)
+	return chat != nil && chat.VoteSkip
+}
+
+func (db *Database) SetVoteSkip(chatID int64, on bool) error {
+	return db.setCleanField(chatID, "vote_skip", on)
+}
+
+// GetAutoplayDefault reports whether every session of a group starts with autoplay on.
+func (db *Database) GetAutoplayDefault(chatID int64) bool {
+	chat, _ := db.getChat(chatID)
+	return chat != nil && chat.Autoplay
+}
+
+func (db *Database) SetAutoplayDefault(chatID int64, on bool) error {
+	return db.setCleanField(chatID, "autoplay", on)
 }
 
 func (db *Database) GetAllChats() ([]int64, error) {

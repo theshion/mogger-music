@@ -56,11 +56,16 @@ func pingHandler(c *td.Client, m *td.Message) error {
 func welcomeHTML(name, botName string) string {
 	return fmt.Sprintf(
 		"<img src=\"%s\"/>\n"+
-			"<h3>yo %s</h3>\n"+
-			"<p><b>%s</b> is your gc's aux cord — music and video, straight into the voice chat.</p>\n\n"+
-			"<p><code>/play</code> a song · <code>/vplay</code> a video · <code>/queue</code> to see what's next</p>\n\n"+
-			"<p><i>youtube, spotify, jiosaavn, apple music, soundcloud & more. no cap.</i></p>\n\n"+
-			"<p>add me to your group, make me admin, start a vc and drop a /play</p>",
+			"<h3>hey %s</h3>\n"+
+			"<p><b>%s</b> plays music and video in your group's voice chat.</p>\n"+
+			"<details open><summary>what you get</summary>"+
+			"<p>♪ a fresh card for every song, with its real waveform</p>"+
+			"<p>▸ a live player: seek, loop, lyrics, queue</p>"+
+			"<p>◂◂ nine sound effects, speed and volume</p>"+
+			"<p>≡ a weekly chart of what your group plays</p>"+
+			"</details>\n"+
+			"<p><i>youtube, spotify, jiosaavn, apple music, soundcloud &amp; more</i></p>\n"+
+			"<p>add me to your group, make me admin, start a voice chat and send <code>/play</code></p>",
 		config.StartImg,
 		html.EscapeString(name),
 		html.EscapeString(botName),
@@ -91,7 +96,7 @@ func startHandler(c *td.Client, m *td.Message) error {
 	htmlText := fmt.Sprintf(
 		"<h3>%s is up</h3>\n"+
 			"<p>online for <code>%s</code> · ready when you are</p>\n\n"+
-			"<p>start a voice chat and send <code>/play song name</code> — or <code>/vplay</code> for video.</p>",
+			"<p><code>/play song</code> plays the best match · <code>/search song</code> lets you pick</p>",
 		html.EscapeString(c.Me().FirstName),
 		uptime,
 	)

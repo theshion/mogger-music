@@ -11,6 +11,7 @@ package bot
 import (
 	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/calls"
+	"ashokshau/tgmusic/internal/db"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
 	"html"
@@ -120,52 +121,39 @@ func joinHandler(c *gotdbot.Client, m *gotdbot.Message) error {
 }
 
 func privacyHandler(c *gotdbot.Client, m *gotdbot.Message) error {
-	botName := c.Me().FirstName
+	text := fmt.Sprintf(`<b>privacy</b> · %s
 
-	text := fmt.Sprintf(
-		`<b>Privacy Policy for %s</b>
+<blockquote><b>what i keep</b>
+ids of groups and people who use me, so settings and permissions work
+playlists you save
+songs played in a group with the first name and id of whoever asked, for /top and /history. each entry deletes itself after 60 days</blockquote>
 
-<b>1. Data Storage:</b>
-We do not store personal data on your device or track your browsing activity.
+<blockquote><b>what leaves this bot</b>
+song names and links go to the music sites to find them, and to lrclib.net for lyrics. never your name, id or messages
+the bot's owner can switch on a log of played songs, with who asked for them</blockquote>
 
-<b>2. Collection:</b>
-We only collect your Telegram <b>User ID</b> and <b>Chat ID</b> when required to provide bot functionality. We do not intentionally store names, phone numbers, or locations.
+<blockquote><b>what i don't do</b>
+i don't store your chat messages, sell data or show ads</blockquote>
 
-<b>3. Usage:</b>
-Collected data is used strictly for bot functionality and is not used for marketing or commercial purposes.
-
-<b>4. Sharing:</b>
-We do not sell, trade, or share collected data with third parties.
-
-<b>5. Security:</b>
-We use reasonable security measures to protect stored data. However, no online service can guarantee 100%% security.
-
-<b>6. Cookies:</b>
-%s does not use cookies or web tracking technologies.
-
-<b>7. Third Parties:</b>
-We do not integrate with third-party data collectors, other than Telegram itself and services required for the bot to function.
-
-<b>8. Your Rights:</b>
-You can request deletion of your stored data or block the bot to stop further interaction.
-
-<b>9. Updates:</b>
-Changes to this privacy policy will be announced through the bot.
-
-<b>10. Contact:</b>
-Questions? Contact our <a href="https://t.me/GuardxSupport">Support Group</a>.
-
-──────────────────
-<b>Note:</b> This policy is intended to provide a safe and respectful experience with %s.`,
-		botName,
-		botName,
-		botName,
-	)
+/forgetme takes your name and id out of the play history right away
+/deleteplaylist removes a playlist`, html.EscapeString(c.Me().FirstName))
 
 	_, err := m.ReplyText(c, text, &gotdbot.SendMessageOpts{
 		ParseMode:             "html",
 		DisableWebPagePreview: true,
 	})
 
+	return err
+}
+
+// forgetMeHandler is /forgetme: the songs stay in the charts, the person does not.
+func forgetMeHandler(c *gotdbot.Client, m *gotdbot.Message) error {
+	n, err := db.Instance.ForgetUser(m.SenderID())
+	if err != nil {
+		c.Logger.Warn("forgetme failed", "error", err)
+		_, _ = m.ReplyText(c, "couldn't do that rn, try again in a bit", nil)
+		return nil
+	}
+	_, err = m.ReplyText(c, fmt.Sprintf("✓ done · your name is gone from %d songs. new songs you ask for are noted again", n), nil)
 	return err
 }

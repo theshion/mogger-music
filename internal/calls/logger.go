@@ -10,6 +10,7 @@ package calls
 
 import (
 	"ashokshau/tgmusic/internal/config"
+	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
 
@@ -22,14 +23,8 @@ func sendLogger(client *td.Client, chatID int64, song *utils.PlayerCache) {
 	}
 
 	text := fmt.Sprintf(
-		"<b>A song is playing</b> in <code>%d</code>\n\n‣ <b>Title:</b> <a href='%s'>%s</a>\n‣ <b>Duration:</b> %s\n‣ <b>Requested by:</b> %s\n‣ <b>Platform:</b> %s\n‣ <b>Is Video:</b> %t",
-		chatID,
-		song.URL,
-		song.Name,
-		utils.SecToMin(song.Duration),
-		song.User,
-		song.Platform,
-		song.IsVideo,
+		"♪  <b>playing</b> in <code>%d</code>\n\n<blockquote><b><a href=\"%s\">%s</a></b>\n%s · %s · video: %t\nasked by %s</blockquote>",
+		chatID, ui.Esc(song.URL), ui.Esc(ui.Short(song.Name, 90)), ui.Dur(song.Duration), ui.Esc(song.Platform), song.IsVideo, ui.Esc(song.User),
 	)
 
 	_, err := client.SendMessage(config.LoggerId, text, &td.SendMessageOpts{DisableWebPagePreview: true, ParseMode: "HTML"})

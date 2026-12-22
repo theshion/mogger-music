@@ -25,7 +25,7 @@ func requireAdmin(c *td.Client, m *td.Message) bool {
 	status, err := cache.GetUserAdmin(c, m.ChatId, m.SenderID(), false)
 	if err != nil {
 		c.Logger.Warn("failed to get user admin status", "error", err)
-		_, _ = m.ReplyText(c, "couldn't check if you're admin — try /reload", nil)
+		_, _ = m.ReplyText(c, "couldn't check if you're admin · try /reload", nil)
 		return false
 	}
 
@@ -49,7 +49,7 @@ func authListHandler(c *td.Client, m *td.Message) error {
 
 	authUsers := db.Instance.GetAuthUsers(m.ChatId)
 	if len(authUsers) == 0 {
-		_, err := m.ReplyText(c, "nobody's authorized here yet — reply to someone with /auth", nil)
+		_, err := m.ReplyText(c, "nobody's authorized here yet · reply to someone with /auth", nil)
 		return err
 	}
 

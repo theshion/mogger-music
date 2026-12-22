@@ -10,10 +10,13 @@ package bot
 
 import (
 	"ashokshau/tgmusic/internal/cache"
+	"ashokshau/tgmusic/internal/ui"
 	"fmt"
 
 	td "github.com/AshokShau/gotdbot"
 )
+
+const autoplayText = "∞  <b>autoplay</b>\n\nwhen the queue ends i keep going with songs like the last one.\n<i>this is for the current session · /settings makes it permanent</i>"
 
 func autoplayHandler(c *td.Client, m *td.Message) error {
 	if !adminMode(c, m) {
@@ -23,12 +26,12 @@ func autoplayHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if cache.ChatCache.GetPlayingTrack(chatID) == nil {
-		_, err := m.ReplyText(c, "nothing's playing rn — start something with /play first", nil)
+		_, err := m.ReplyText(c, ui.NoPlayback, nil)
 		return err
 	}
 
 	state := cache.ChatCache.GetAutoplay(chatID)
-	text := "∞ <b>autoplay</b>\n\nwhen the queue runs out i'll keep going with songs like the last one. no dead air."
+	text := autoplayText
 	button := autoplayButton(state)
 
 	_, err := m.ReplyText(c, text, &td.SendMessageOpts{
@@ -45,7 +48,7 @@ func autoplayCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error 
 
 	chatID := cb.ChatId
 	if cache.ChatCache.GetPlayingTrack(chatID) == nil {
-		_ = cb.Answer(c, "nothing's playing rn — start something with /play first", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, ui.NoPlayback, &td.CallbackAnswerOpts{ShowAlert: true})
 		return nil
 	}
 
@@ -53,7 +56,7 @@ func autoplayCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error 
 	newState := !state
 	cache.ChatCache.SetAutoplay(chatID, newState)
 
-	text := "∞ <b>autoplay</b>\n\nwhen the queue runs out i'll keep going with songs like the last one. no dead air."
+	text := autoplayText
 	button := autoplayButton(newState)
 
 	_, err := cb.EditMessageText(c, text, &td.EditMessageTextOpts{
@@ -80,7 +83,7 @@ func autoplayButton(state bool) *td.ReplyMarkupInlineKeyboard {
 	if state {
 		text = "✓ autoplay on"
 	} else {
-		text = "✕ autoplay off"
+		text = "autoplay off"
 	}
 
 	return &td.ReplyMarkupInlineKeyboard{

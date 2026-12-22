@@ -32,13 +32,13 @@ func TestClassifyError(t *testing.T) {
 func TestFatalMessage(t *testing.T) {
 	errClosed := errors.New("group call is closed")
 	msgClosed := fatalMessage(errClosed)
-	if msgClosed.Error() != "<b>No active video chat found.</b>\n\nPlease start one and <b>try again</b>" {
+	if msgClosed.Error() != "○  <b>no voice chat is on</b>\nstart one, then send /play again" {
 		t.Errorf("unexpected fatalMessage for closed: %v", msgClosed)
 	}
 
 	errInvalid := errors.New("GROUPCALL_INVALID")
 	msgInvalid := fatalMessage(errInvalid)
-	if msgInvalid.Error() != "<b>GROUPCALL_INVALID:</b> start a video chat and try again.\n\nIf the problem persists, please report it to the developer." {
+	if msgInvalid.Error() != "○  <b>couldn't get into the voice chat</b>\nclose it, start a new one, then send /play again" {
 		t.Errorf("unexpected fatalMessage for invalid: %v", msgInvalid)
 	}
 

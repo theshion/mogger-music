@@ -25,7 +25,7 @@ func checkBotAdmin(c *td.Client, chatID int64, replyErr func(msg string)) bool {
 			replyErr("make me admin first (with the invite users permission) and try again")
 		} else {
 			c.Logger.Warn("GetUserAdmin error", "error", err)
-			replyErr("couldn't check my admin rights — try /reload")
+			replyErr("couldn't check my admin rights · try /reload")
 		}
 		return false
 	}

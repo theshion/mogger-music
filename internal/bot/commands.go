@@ -16,26 +16,35 @@ import (
 
 // groupCommands is the "/" menu members see in groups, most used first.
 var groupCommands = []td.BotCommand{
-	{Command: "play", Description: "play a song — name, link or reply to audio"},
-	{Command: "vplay", Description: "stream a video in the vc"},
-	{Command: "queue", Description: "now playing + up next"},
+	{Command: "play", Description: "play a song: name, link or reply"},
+	{Command: "search", Description: "pick a song from a list"},
+	{Command: "vplay", Description: "stream a video"},
+	{Command: "np", Description: "bring the player back down"},
+	{Command: "queue", Description: "what's on and what's next"},
 	{Command: "skip", Description: "next song"},
 	{Command: "pause", Description: "pause the music"},
 	{Command: "resume", Description: "resume the music"},
-	{Command: "replay", Description: "restart the current song"},
+	{Command: "stop", Description: "end the session"},
+	{Command: "lyrics", Description: "words of this song"},
+	{Command: "fx", Description: "bass, slowed, 8d and more"},
+	{Command: "speed", Description: "faster or slower, e.g. /speed 1.25"},
+	{Command: "volume", Description: "10 to 200, e.g. /volume 80"},
 	{Command: "again", Description: "play the last song again"},
+	{Command: "history", Description: "the last ten songs"},
+	{Command: "top", Description: "this group's chart"},
+	{Command: "replay", Description: "start this song over"},
 	{Command: "seek", Description: "jump ahead, e.g. /seek 30"},
-	{Command: "loop", Description: "repeat the current song, e.g. /loop 3"},
-	{Command: "stop", Description: "end the session and clear the queue"},
-	{Command: "mute", Description: "mute the vc"},
-	{Command: "unmute", Description: "unmute the vc"},
-	{Command: "remove", Description: "remove a song from the queue, e.g. /remove 2"},
-	{Command: "mix", Description: "queue a mix of songs like this one"},
-	{Command: "autoplay", Description: "keep playing similar songs when the queue ends"},
-	{Command: "myplaylists", Description: "your saved playlists"},
-	{Command: "settings", Description: "who can play, auto-delete and more"},
+	{Command: "loop", Description: "repeat this song, e.g. /loop 3"},
+	{Command: "shuffle", Description: "mix up the queue"},
+	{Command: "jump", Description: "play a queued song now, e.g. /jump 3"},
+	{Command: "move", Description: "reorder the queue, e.g. /move 5 1"},
+	{Command: "remove", Description: "take a song out, e.g. /remove 2"},
+	{Command: "clear", Description: "empty the queue"},
+	{Command: "mix", Description: "queue songs like this one"},
+	{Command: "autoplay", Description: "similar songs when the queue ends"},
+	{Command: "myplaylists", Description: "your playlists"},
+	{Command: "settings", Description: "who can play, card style and more"},
 	{Command: "help", Description: "all commands"},
-	{Command: "ping", Description: "am i alive?"},
 }
 
 // privateCommands is the menu in the bot's own chat.
@@ -44,7 +53,9 @@ var privateCommands = []td.BotCommand{
 	{Command: "help", Description: "all commands"},
 	{Command: "myplaylists", Description: "your saved playlists"},
 	{Command: "createplaylist", Description: "make a new playlist"},
+	{Command: "lyrics", Description: "words of a song, e.g. /lyrics song name"},
 	{Command: "privacy", Description: "what data i keep"},
+	{Command: "forgetme", Description: "take my name out of the play history"},
 	{Command: "ping", Description: "am i alive?"},
 }
 
@@ -104,11 +115,11 @@ func againHandler(c *td.Client, m *td.Message) error {
 			song.FilePath = ""
 		}
 	}
-	song.User = firstName(c, m)
+	song.User, song.UserID = firstName(c, m), m.SenderID()
 
 	if cache.ChatCache.IsActive(chatID) {
 		pos := cache.ChatCache.AddSong(chatID, song)
-		_, _ = m.ReplyText(c, ui.Queued(song, pos-1), &td.SendMessageOpts{ParseMode: "HTML"})
+		_, _ = m.ReplyText(c, ui.Queued(song, pos-1, waitFor(chatID, pos-1)), &td.SendMessageOpts{ParseMode: "HTML"})
 		return nil
 	}
 	cache.ChatCache.AddSong(chatID, song)

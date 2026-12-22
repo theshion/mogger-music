@@ -13,7 +13,6 @@ import (
 	"ashokshau/tgmusic/internal/calls"
 	"ashokshau/tgmusic/internal/messaging"
 	"ashokshau/tgmusic/internal/ui"
-	"ashokshau/tgmusic/internal/utils"
 	"fmt"
 
 	td "github.com/AshokShau/gotdbot"
@@ -61,18 +60,18 @@ func resumeHandler(c *td.Client, m *td.Message) error {
 		return nil
 	}
 
-	return panelReply(c, m, ui.Resumed, "resume")
+	return panelReply(c, m, ui.Resumed, "play")
 }
 
-// panelReply answers a playback command with the player panel in its new state.
+// panelReply shows a new playback state on the player and confirms it in one line.
 func panelReply(c *td.Client, m *td.Message, status, mode string) error {
 	track := cache.ChatCache.GetPlayingTrack(m.ChatId)
 	if track == nil {
 		_, err := messaging.Reply(c, m, ui.NoPlayback, nil)
 		return err
 	}
-	_, err := messaging.Reply(c, m, ui.NowPlaying(track, status, firstName(c, m)), &td.SendMessageOpts{
-		ParseMode: "HTML", DisableWebPagePreview: true, ReplyMarkup: utils.ControlButtons(mode),
-	})
+	ui.SetPanelMode(m.ChatId, mode)
+	ui.RefreshPanel(c, m.ChatId)
+	_, err := messaging.Reply(c, m, ui.StateLine(status, firstName(c, m)), replyOpts)
 	return err
 }

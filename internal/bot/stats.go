@@ -9,8 +9,10 @@
 package bot
 
 import (
+	"ashokshau/tgmusic/internal/cache"
 	"ashokshau/tgmusic/internal/db"
 	"fmt"
+	"html"
 	"os"
 	"runtime"
 	"strconv"
@@ -175,7 +177,7 @@ func statsHandler(c *td.Client, m *td.Message) error {
 	}
 
 	msg := m
-	sysMsg, err := msg.ReplyText(c, "Collecting system statistics...", nil)
+	sysMsg, err := msg.ReplyText(c, "checking the machine…", nil)
 	if err != nil {
 		return err
 	}
@@ -185,53 +187,19 @@ func statsHandler(c *td.Client, m *td.Message) error {
 	chats, _ := db.Instance.GetAllChats()
 	users, _ := db.Instance.GetAllUsers()
 
-	memLine := fmt.Sprintf("• Ram usage: %s\n", stats.AppMemUsed)
+	appMem := stats.AppMemUsed
 	if stats.MemLimit != "" {
-		memLine = fmt.Sprintf("• Ram usage: %s | %s\n", stats.AppMemUsed, stats.MemLimit)
+		appMem += " of " + stats.MemLimit
 	}
 
-	text := fmt.Sprintf(
-		"<b>%s — Runtime Status</b>\n"+
-			"────────────────────────────────────\n\n"+
-			"<b>System</b>\n"+
-			"• CPU usage: %s (%d cores)\n"+
-			"• Ram usage: %s | %s\n"+
-			"• Storage: %s | %s\n\n"+
-			"<b>Application</b>\n"+
-			"• Uptime: %s\n"+
-			"• Goroutines: %d\n"+
-			"• Go Version: %s\n"+
-			"• CPU usage: %s\n"+
-			"%s"+
-			"• Heap: %s\n"+
-			"• GC Runs: %d (pause %s)\n\n"+
-			"<b>Database</b>\n"+
-			"• Chats: %d\n"+
-			"• Users: %d\n\n"+
-			"────────────────────────────────────",
-
-		c.Me().FirstName,
-
-		stats.SystemCPU,
-		stats.CPUCores,
-		stats.SystemMemUsed,
-		stats.SystemMemTotal,
-		stats.DiskUsed,
-		stats.DiskTotal,
-
-		stats.Uptime,
-		stats.Goroutines,
-		stats.GoVersion,
-		stats.AppCPU,
-
-		memLine,
-
-		stats.AppHeap,
-		stats.GCCount,
-		stats.GCPause,
-
-		len(chats),
-		len(users),
+	text := fmt.Sprintf("<b>%s</b> · up <code>%s</code>\n\n"+
+		"<blockquote><b>server</b>\ncpu  <code>%s</code> of %d cores\nram  <code>%s</code> of %s\ndisk  <code>%s</code> of %s</blockquote>\n"+
+		"<blockquote><b>bot</b>\ncpu  <code>%s</code>\nram  <code>%s</code>\ncalls  <code>%d</code>\nroutines  <code>%d</code>\ngc  <code>%d</code> runs, %s\n%s</blockquote>\n"+
+		"<blockquote><b>people</b>\ngroups  <code>%d</code>\nusers  <code>%d</code></blockquote>",
+		html.EscapeString(c.Me().FirstName), stats.Uptime,
+		stats.SystemCPU, stats.CPUCores, stats.SystemMemUsed, stats.SystemMemTotal, stats.DiskUsed, stats.DiskTotal,
+		stats.AppCPU, appMem, len(cache.ChatCache.GetActiveChats()), stats.Goroutines, stats.GCCount, stats.GCPause, stats.GoVersion,
+		len(chats), len(users),
 	)
 
 	_, _ = sysMsg.EditText(c, text, &td.EditMessageTextOpts{ParseMode: "HTML"})

@@ -81,8 +81,8 @@ func (d *directLink) getInfo() (*utils.PlatformTracks, error) {
 	}
 
 	const maxTitleLength = 30
-	if len(title) > maxTitleLength {
-		title = title[:maxTitleLength-3] + "..."
+	if r := []rune(title); len(r) > maxTitleLength {
+		title = string(r[:maxTitleLength-1]) + "…"
 	}
 
 	track := utils.GetUrlTrack{
