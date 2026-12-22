@@ -13,6 +13,7 @@ import (
 	"ashokshau/tgmusic/internal/calls"
 	"ashokshau/tgmusic/internal/messaging"
 	"ashokshau/tgmusic/internal/ui"
+	"ashokshau/tgmusic/internal/utils"
 
 	td "github.com/AshokShau/gotdbot"
 )
@@ -29,6 +30,6 @@ func stopHandler(c *td.Client, m *td.Message) error {
 	}
 
 	_ = calls.Calls.Stop(chatID, false)
-	_, _ = messaging.Reply(c, m, ui.Stopped(firstName(c, m)), replyOpts)
+	_, _ = messaging.Reply(c, m, ui.Stopped(firstName(c, m)), &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.EndedButtons()})
 	return nil
 }

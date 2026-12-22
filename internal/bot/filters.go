@@ -111,6 +111,26 @@ func adminModeCB(c *td.Client, cb *td.UpdateNewCallbackQuery) bool {
 	}
 }
 
+// playModeCB is playMode for buttons that start music (🔁 play it again).
+func playModeCB(c *td.Client, cb *td.UpdateNewCallbackQuery) bool {
+	if cb.IsPrivate() {
+		return false
+	}
+	chatID := cb.ChatId
+	if !checkBotAdmin(c, chatID, func(msg string) { _ = cb.Answer(c, msg, &td.CallbackAnswerOpts{ShowAlert: true}) }) {
+		return false
+	}
+	if !db.Instance.GetPlayMode(chatID) {
+		return true
+	}
+	userID := cb.SenderUserId
+	if db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
+		return true
+	}
+	_ = cb.Answer(c, "🛡 only admins can /play in this group rn", &td.CallbackAnswerOpts{ShowAlert: true})
+	return false
+}
+
 func playMode(c *td.Client, m *td.Message) bool {
 	if m.IsPrivate() {
 		return false

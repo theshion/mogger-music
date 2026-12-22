@@ -132,8 +132,10 @@ start() {
   echo "Building Mogger Music (the first build takes several minutes)..."
   docker build -t tgmusic .
   docker rm -f tgmusic >/dev/null 2>&1 || true
+  # Voice-chat audio must be fed in real time: when other containers (a local AI model,
+  # media scans) max out the CPU, the music crackles. A high CPU weight puts it first.
   docker run -d --name tgmusic --network "$NET" --restart unless-stopped --memory 1500m \
-    --env-file "$ENV" tgmusic >/dev/null
+    --cpu-shares 4096 --env-file "$ENV" tgmusic >/dev/null
   echo
   echo "Mogger Music is up. Check it with: ./music.sh logs"
 }

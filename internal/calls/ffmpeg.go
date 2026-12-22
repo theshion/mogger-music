@@ -43,6 +43,13 @@ func getVideoDimensions(filePath string) (int, int) {
 
 var urlRegex = regexp.MustCompile(`^https?://`)
 
+// audioFilter keeps the voice-chat audio clean:
+//   - aresample async=1 fills tiny timestamp gaps that otherwise click or stutter;
+//   - volume leaves ~1.5 dB of headroom: loud masters (most Bollywood/Punjabi uploads)
+//     decode above 0 dBFS and crackle when cut to 16-bit;
+//   - alimiter catches the peaks that are left instead of hard-clipping them.
+const audioFilter = "-af aresample=48000:async=1:first_pts=0,volume=0.85,alimiter=limit=0.95:attack=5:release=50:level=disabled"
+
 // getMediaDescription creates a media description for ntgcalls based on the provided file path, video status, and ffmpeg parameters.
 func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegParameters string) ntgcalls.MediaDescription {
 	var duration int
@@ -64,7 +71,7 @@ func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegPara
 	isLive := isURL && duration == 0
 
 	var audioCmd strings.Builder
-	audioCmd.WriteString("ffmpeg ")
+	audioCmd.WriteString("ffmpeg -nostdin ")
 	if isLive {
 		audioCmd.WriteString("-reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 2 ")
 	}
@@ -84,6 +91,9 @@ func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegPara
 	audioCmd.WriteString("-i " + quotedPath + " ")
 	if filterFlags != "" {
 		audioCmd.WriteString(filterFlags + " ")
+	}
+	if !strings.Contains(filterFlags, "filter:a") && !strings.Contains(filterFlags, "-af") {
+		audioCmd.WriteString(audioFilter + " ")
 	}
 	audioCmd.WriteString(fmt.Sprintf(
 		"-f s16le -ac %d -ar %d -v quiet pipe:1",
@@ -134,7 +144,7 @@ func getMediaDescription(filePath string, isVideo bool, chatId int64, ffmpegPara
 	}
 
 	var videoCmd strings.Builder
-	videoCmd.WriteString("ffmpeg ")
+	videoCmd.WriteString("ffmpeg -nostdin ")
 	if isLive {
 		videoCmd.WriteString("-reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 2 ")
 	}

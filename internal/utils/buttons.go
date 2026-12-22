@@ -54,6 +54,7 @@ var OwnerBtn = cb("👑 owner", "help_owner", plain)
 var DevsBtn = cb("🧑‍💻 devs", "help_devs", plain)
 var PlaylistBtn = cb("📂 playlists", "help_playlist", plain)
 var AutoplayBtn = cb("♾ autoplay", "help_autoplay", plain)
+var ButtonsBtn = cb("🎛 player buttons", "help_buttons", success)
 
 func rows(r ...[]gotdbot.InlineKeyboardButton) *gotdbot.ReplyMarkupInlineKeyboard {
 	out := make([][]gotdbot.InlineKeyboardButton, 0, len(r))
@@ -110,6 +111,7 @@ func SettingsKeyboard(playMode, adminMode string, cmdDelete bool, language strin
 
 func HelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
 	return rows(
+		[]gotdbot.InlineKeyboardButton{ButtonsBtn},
 		[]gotdbot.InlineKeyboardButton{UserBtn, AdminBtn, OwnerBtn},
 		[]gotdbot.InlineKeyboardButton{PlaylistBtn, AutoplayBtn, DevsBtn},
 		[]gotdbot.InlineKeyboardButton{HomeBtn, CloseBtn},
@@ -125,37 +127,42 @@ func BackHelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
 // ControlButtons is the player panel. mode is the state the panel should show:
 // "play"/"resume"/"unmute" = playing, "pause" = paused, "mute" = muted, "" = idle.
 func ControlButtons(mode string) *gotdbot.ReplyMarkupInlineKeyboard {
-	pauseBtn := cb("⏸ pause", "play_pause", primary)
-	resumeBtn := cb("▶️ resume", "play_resume", success)
-	skipBtn := cb("⏭ skip", "play_skip", plain)
-	stopBtn := cb("⏹ stop", "play_stop", danger)
-	muteBtn := cb("🔇 mute", "play_mute", plain)
-	unmuteBtn := cb("🔊 unmute", "play_unmute", success)
-	queueBtn := cb("📜 queue", "play_queue", plain)
-	saveBtn := cb("💾 save", "play_add_to_list", plain)
+	return PlayerButtons(mode, false)
+}
 
-	switch mode {
-	case "play", "resume", "unmute":
-		return rows(
-			[]gotdbot.InlineKeyboardButton{pauseBtn, skipBtn, stopBtn},
-			[]gotdbot.InlineKeyboardButton{muteBtn, queueBtn, saveBtn},
-			[]gotdbot.InlineKeyboardButton{CloseBtn},
-		)
-	case "pause":
-		return rows(
-			[]gotdbot.InlineKeyboardButton{resumeBtn, skipBtn, stopBtn},
-			[]gotdbot.InlineKeyboardButton{muteBtn, queueBtn, saveBtn},
-			[]gotdbot.InlineKeyboardButton{CloseBtn},
-		)
-	case "mute":
-		return rows(
-			[]gotdbot.InlineKeyboardButton{pauseBtn, skipBtn, stopBtn},
-			[]gotdbot.InlineKeyboardButton{unmuteBtn, queueBtn, saveBtn},
-			[]gotdbot.InlineKeyboardButton{CloseBtn},
-		)
-	default:
+// PlayerButtons is ControlButtons with the loop toggle shown on or off.
+//
+//	⏸ pause   ⏭ skip    ⏹ stop
+//	⏪ 10s    🔁 replay  ⏩ 10s
+//	🔂 loop   🔇 mute    📜 queue   💾 save
+//	✕ close
+func PlayerButtons(mode string, looping bool) *gotdbot.ReplyMarkupInlineKeyboard {
+	if mode == "" {
 		return rows([]gotdbot.InlineKeyboardButton{CloseBtn})
 	}
+	first := cb("⏸ pause", "play_pause", primary)
+	if mode == "pause" {
+		first = cb("▶️ resume", "play_resume", success)
+	}
+	sound := cb("🔇 mute", "play_mute", plain)
+	if mode == "mute" {
+		sound = cb("🔊 unmute", "play_unmute", success)
+	}
+	loop := cb("🔂 loop", "play_loop", plain)
+	if looping {
+		loop = cb("🔂 looping", "play_loop", success)
+	}
+	return rows(
+		[]gotdbot.InlineKeyboardButton{first, cb("⏭ skip", "play_skip", plain), cb("⏹ stop", "play_stop", danger)},
+		[]gotdbot.InlineKeyboardButton{cb("⏪ 10s", "play_back", plain), cb("🔁 replay", "play_replay", plain), cb("⏩ 10s", "play_fwd", plain)},
+		[]gotdbot.InlineKeyboardButton{loop, sound, cb("📜 queue", "play_queue", plain), cb("💾 save", "play_add_to_list", plain)},
+		[]gotdbot.InlineKeyboardButton{CloseBtn},
+	)
+}
+
+// EndedButtons go under "session ended" / "queue done": bring the last song back.
+func EndedButtons() *gotdbot.ReplyMarkupInlineKeyboard {
+	return rows([]gotdbot.InlineKeyboardButton{cb("🔁 play it again", "play_again", success), CloseBtn})
 }
 
 func AddMeMarkup(username string) *gotdbot.ReplyMarkupInlineKeyboard {

@@ -12,8 +12,13 @@ Card ke rang gaane ke cover se bante hain, isliye har gaane ka card alag dikhta 
 
 - **Now-playing card:** 1280×720 picture. Cover blur hokar background banta hai aur artwork gol kinaron wala tile.
   Hindi titles bhi dikhte hain. Telegram file ya bina cover wale gaane par gradient tile aur pehla akshar aata hai.
-- **Naya player panel:** `⏸ pause · ⏭ skip · ⏹ stop`, phir `🔇 mute · 📜 queue · 💾 save`.
+- **Naya player panel:** `⏸ pause · ⏭ skip · ⏹ stop`, `⏪ 10s · 🔁 replay · ⏩ 10s`, `🔂 loop · 🔇 mute · 📜 queue · 💾 save`.
   Buttons rangeen hain (Telegram button styles). `📜 queue` dabane par popup mein next gaane dikhte hain.
+- **Play it again:** queue khatam ho ya koi stop dabaye, to **🔁 play it again** button aata hai — pichla gaana wapas.
+  Commands: `/replay` (current gaana shuru se) aur `/again` (pichla gaana dobara).
+- **Commands menu:** message box ke paas "/" dabao — saare commands emoji aur description ke saath (bot start hote hi set ho jaate hain).
+- **Saaf awaaz:** loud gaane clip hokar phat-te the; ab ffmpeg thoda headroom aur limiter lagata hai. Music container ko CPU
+  priority milti hai, taaki VPS par AI/scan chalte waqt bhi awaaz na atke.
 - **Naye messages:** chhote, lowercase, Gen Z style, jaise "🎧 now vibing", "➕ queued up", "⏹ session ended".
 - **Naya `/start`, `/help`, `/queue`, `/settings` aur `/ping`.**
 - Saare command names wahi hain: `/play /p /vplay /v /fplay /skip /pause /resume /stop /end /queue /loop /seek /remove /mute /settings ...`

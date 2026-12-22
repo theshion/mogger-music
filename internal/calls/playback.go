@@ -247,7 +247,7 @@ func (c *TelegramCalls) PlayNext(bot *td.Client, chatID int64, quiet ...bool) er
 
 func (c *TelegramCalls) handleNoSong(bot *td.Client, chatID int64, quiet ...bool) error {
 	_ = c.Stop(chatID, false)
-	_, _ = messaging.Send(bot, chatID, ui.QueueDone, &td.SendMessageOpts{ParseMode: "HTML"}, len(quiet) > 0 && quiet[0])
+	_, _ = messaging.Send(bot, chatID, ui.QueueDone, &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.EndedButtons()}, len(quiet) > 0 && quiet[0])
 	return nil
 }
 
@@ -275,6 +275,7 @@ func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, 
 	if song.Duration == 0 {
 		song.Duration = utils.GetMediaDuration(song.FilePath)
 	}
+	cache.ChatCache.SetLastPlayed(chatID, song)
 
 	if err := ui.NowPlayingMessage(bot, reply, chatID, song, song.Silent || (len(quiet) > 0 && quiet[0])); err != nil {
 		slog.Info("[playTrack] Failed to send the player", "error", err)

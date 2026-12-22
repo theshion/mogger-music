@@ -26,6 +26,8 @@ func LoadModules(c *gotdbot.Client, cancelCleanup func(int64)) {
 		}
 	}
 	c.OnCommand("reload", reloadAdminCacheHandler)
+	c.OnCommand("replay", replayHandler)
+	c.OnCommand("again", againHandler)
 	c.OnCommand("join", joinHandler)
 	c.OnCommand("link", joinHandler)
 	c.OnCommand("authList", authListHandler)

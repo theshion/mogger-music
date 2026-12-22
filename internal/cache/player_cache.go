@@ -25,12 +25,38 @@ type VCData struct {
 type ChatCacher struct {
 	mu        sync.RWMutex
 	chatCache map[int64]*VCData
+	last      map[int64]utils.PlayerCache // last track that started playing, for "play again"
 }
 
 func newChatCacher() *ChatCacher {
 	return &ChatCacher{
 		chatCache: make(map[int64]*VCData),
+		last:      make(map[int64]utils.PlayerCache),
 	}
+}
+
+// SetLastPlayed remembers a copy of the track that just started in a chat.
+func (c *ChatCacher) SetLastPlayed(chatID int64, song *utils.PlayerCache) {
+	if song == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	copied := *song
+	copied.Loop = 0
+	copied.Silent = false
+	c.last[chatID] = copied
+}
+
+// GetLastPlayed returns a fresh copy of the last track played in a chat.
+func (c *ChatCacher) GetLastPlayed(chatID int64) (*utils.PlayerCache, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	song, ok := c.last[chatID]
+	if !ok {
+		return nil, false
+	}
+	return &song, true
 }
 
 // getOrCreate returns the chat state, creating it when necessary.

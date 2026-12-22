@@ -796,10 +796,23 @@ func (c *TelegramCalls) SeekStream(bot *gotdbot.Client, chatId int64, seekSec in
 		return fmt.Errorf("failed to get played time: %w", err)
 	}
 
-	toSeek := int(currTime) + seekSec
+	return c.SeekTo(bot, chatId, int(currTime)+seekSec)
+}
 
-	if toSeek < 0 || track.Duration <= 0 {
+// SeekTo restarts the current track at an absolute position in seconds (0 = replay).
+func (c *TelegramCalls) SeekTo(bot *gotdbot.Client, chatId int64, toSeek int) error {
+	track := cache.ChatCache.GetPlayingTrack(chatId)
+	if track == nil {
+		return errors.New("no playing track found in chat")
+	}
+	if toSeek < 0 {
+		toSeek = 0
+	}
+	if track.Duration <= 0 {
 		return errors.New("invalid seek position or duration. The position must be positive and the duration must be greater than 0")
+	}
+	if toSeek >= int(track.Duration)-1 {
+		return errors.New("seek position is past the end of the track")
 	}
 
 	c.setPlayedTimeOffset(chatId, uint64(toSeek))
