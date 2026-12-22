@@ -134,3 +134,20 @@ func TestBanner(t *testing.T) {
 		_ = f.Close()
 	}
 }
+
+func TestAvatar(t *testing.T) {
+	for name, label := range map[string]string{"avatar-bot.jpg": "", "avatar-assistant.jpg": "ASSISTANT"} {
+		img := RenderAvatar(label)
+		if img.Bounds().Dx() != AvatarSize {
+			t.Fatal("bad avatar size")
+		}
+		if out := os.Getenv("AVATAR_OUT"); out != "" {
+			f, err := os.Create(filepath.Join(out, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = jpeg.Encode(f, img, &jpeg.Options{Quality: 92})
+			_ = f.Close()
+		}
+	}
+}
