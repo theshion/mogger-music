@@ -79,11 +79,10 @@ session() {
   echo "Telegram sends a login code to that account. Enter its phone number with country code, e.g. +91..."
   echo
   rm -f "$DIR/.session"
-  API_ID=$(getv API_ID) API_HASH=$(getv API_HASH) docker run --rm -it \
-    -e API_ID -e API_HASH -v "$PWD/$DIR:/out" python:3.12-slim sh -c "
-      umask 077
-      pip install -q --disable-pip-version-check --root-user-action=ignore '$PYROGRAM' >/dev/null &&
-      python - <<'PY'
+  # The login script goes in through an environment variable, not stdin: stdin has to
+  # stay the terminal so the phone number and code can be typed in.
+  local login
+  login=$(cat <<'PY'
 import asyncio, os
 from pyrogram import Client
 
@@ -97,7 +96,14 @@ async def main():
     print(f'Logged in as {me.first_name} (id {me.id}).')
 
 asyncio.run(main())
-PY"
+PY
+)
+  API_ID=$(getv API_ID) API_HASH=$(getv API_HASH) LOGIN_PY=$login PYROGRAM=$PYROGRAM \
+    docker run --rm -it -e API_ID -e API_HASH -e LOGIN_PY -e PYROGRAM \
+    -v "$PWD/$DIR:/out" python:3.12-slim sh -c '
+      umask 077
+      pip install -q --disable-pip-version-check --root-user-action=ignore "$PYROGRAM" >/dev/null &&
+      exec python -c "$LOGIN_PY"'
   [ -s "$DIR/.session" ] || { echo "Login didn't finish - nothing saved."; exit 1; }
   setv SESSION_TYPE pyrogram
   setv STRING1 "$(cat "$DIR/.session")"
@@ -139,6 +145,14 @@ setup() {
   ask API_HASH "API_HASH (32 characters, hidden)" '^[0-9a-f]{32}$' secret
   ask TOKEN "Token of the NEW music bot from @BotFather (hidden)" '^[0-9]{6,12}:[A-Za-z0-9_-]{30,}$' secret
   ask OWNER_ID "Your own Telegram user id (numbers, e.g. from @userinfobot)" '^[0-9]{5,15}$'
+  # A common slip: pasting the bot's id (the number before ':' in its token).
+  local token
+  token=$(getv TOKEN)
+  if [ "$(getv OWNER_ID)" = "${token%%:*}" ]; then
+    echo "  That's the BOT's id, not yours. Send /start to @userinfobot from your own account."
+    setv OWNER_ID ""
+    ask OWNER_ID "Your own Telegram user id (numbers)" '^[0-9]{5,15}$'
+  fi
   setv MONGO_URI "mongodb://tgmusic-mongo:27017"
   setv DB_NAME MusicBot
   setv ENABLE_VPLAY true
