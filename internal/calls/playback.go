@@ -209,7 +209,7 @@ func (c *TelegramCalls) prepareTrackDownload(bot *td.Client, song *utils.PlayerC
 		err = errors.New("download returned no file")
 	}
 	if err != nil {
-		_, _ = reply.EditText(bot, "⚠️ <b>couldn't load that one</b> · skipping to the next…", &td.EditMessageTextOpts{ParseMode: "HTML"})
+		_, _ = reply.EditText(bot, "<b>couldn't load that one</b> · skipping to the next…", &td.EditMessageTextOpts{ParseMode: "HTML"})
 		return err
 	}
 

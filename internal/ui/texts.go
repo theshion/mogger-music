@@ -76,18 +76,18 @@ const (
 func statusLine(status string, isVideo bool) string {
 	switch status {
 	case Paused:
-		return "⏸ <b>paused</b> · on hold rn"
+		return "❚❚  <b>paused</b> · on hold"
 	case Muted:
-		return "🔇 <b>muted</b> · shh mode"
+		return "○  <b>muted</b> · still playing, silently"
 	case Resumed:
-		return "▶️ <b>back on</b> · we're so back"
+		return "▸  <b>back on</b> · live in the vc"
 	case Unmuted:
-		return "🔊 <b>unmuted</b> · volume up"
+		return "●  <b>unmuted</b> · live in the vc"
 	}
 	if isVideo {
-		return "🎬 <b>now streaming</b> · eyes on the vc"
+		return "▸  <b>now streaming</b> · live in the vc"
 	}
-	return "🎧 <b>now vibing</b> · live in the vc"
+	return "♪  <b>now playing</b> · live in the vc"
 }
 
 // NowPlaying is the caption under the player card. by names who changed the state.
@@ -97,18 +97,18 @@ func NowPlaying(t *utils.PlayerCache, status, by string) string {
 	b.WriteString("\n\n<blockquote>")
 	b.WriteString(trackLink(t))
 	if t.Channel != "" {
-		b.WriteString("\n🎙 " + Esc(Short(t.Channel, 60)))
+		b.WriteString("\n" + Esc(Short(t.Channel, 60)))
 	}
 	b.WriteString("</blockquote>\n")
-	fmt.Fprintf(&b, "⏱ <code>%s</code>", Dur(t.Duration))
+	fmt.Fprintf(&b, "<code>%s</code>", Dur(t.Duration))
 	if v := thumb.FormatViews(t.Views); v != "" {
-		b.WriteString(" · 👀 " + Esc(v))
+		b.WriteString(" · " + Esc(v))
 	}
 	if t.Loop > 0 {
-		fmt.Fprintf(&b, " · 🔁 x%d", t.Loop)
+		fmt.Fprintf(&b, " · ↻ x%d", t.Loop)
 	}
 	if t.User != "" {
-		b.WriteString("\n🙋 asked by <b>" + Esc(Short(t.User, 40)) + "</b>")
+		b.WriteString("\nrequested by <b>" + Esc(Short(t.User, 40)) + "</b>")
 	}
 	if by != "" {
 		verb := map[string]string{Paused: "paused", Muted: "muted", Resumed: "resumed", Unmuted: "unmuted"}[status]
@@ -123,46 +123,46 @@ func NowPlaying(t *utils.PlayerCache, status, by string) string {
 // position is its place among the waiting tracks (1 = next).
 func Queued(t *utils.PlayerCache, position int) string {
 	line := fmt.Sprintf("#%d in line", position)
-	vibe := "it's coming, trust 🫡"
+	vibe := "it's coming, trust"
 	if position <= 1 {
 		line = "up next"
-		vibe = "next in line, chill 😌"
+		vibe = "next in line, chill"
 	}
-	return fmt.Sprintf("➕ <b>queued up</b> · %s\n\n<blockquote>%s</blockquote>\n⏱ <code>%s</code> · 🙋 %s\n<i>%s</i>",
+	return fmt.Sprintf("+  <b>queued</b> · %s\n\n<blockquote>%s</blockquote>\n<code>%s</code> · %s\n<i>%s</i>",
 		line, trackLink(t), Dur(t.Duration), Esc(Short(t.User, 40)), vibe)
 }
 
 // Downloading is the progress text while a track is fetched.
 func Downloading(name string) string {
-	return fmt.Sprintf("⏳ <b>cooking</b> · <i>%s</i>\nhold up, it's loading…", Esc(Short(name, 70)))
+	return fmt.Sprintf("♪  <b>loading</b> · <i>%s</i>", Esc(Short(name, 70)))
 }
 
 // Searching is the first reply to /play.
 func Searching(video bool) string {
 	if video {
-		return "🔎 <b>finding that video</b>…"
+		return "<b>finding that video</b>…"
 	}
-	return "🔎 <b>searching</b> · one sec…"
+	return "<b>searching</b> · one sec…"
 }
 
 // Stopped is shown when someone ends the session.
 func Stopped(by string) string {
-	return fmt.Sprintf("⏹ <b>session ended</b> · by %s\n<i>vc's quiet now. /play to start the next vibe ✌️</i>", Esc(by))
+	return fmt.Sprintf("■  <b>session ended</b> · by %s\n<i>/play to start the next one</i>", Esc(by))
 }
 
 // QueueDone is shown when the last track ends.
-const QueueDone = "🫥 <b>queue khatam</b> · nothing left to play\n<i>drop a song with /play and we're back</i>"
+const QueueDone = "■  <b>queue finished</b> · nothing left to play\n<i>/play to keep it going</i>"
 
 // NoPlayback is the answer when nothing is playing.
-const NoPlayback = "😶 nothing's playing rn — try /play"
+const NoPlayback = "nothing's playing rn — try /play"
 
 // QueuePopup is the short "up next" list shown in a popup (Telegram allows 200 chars).
 func QueuePopup(queue []*utils.PlayerCache) string {
 	if len(queue) <= 1 {
-		return "📜 queue's empty after this one — /play to add more"
+		return "queue's empty after this one — /play to add more"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "📜 up next (%d)\n", len(queue)-1)
+	fmt.Fprintf(&b, "up next (%d)\n", len(queue)-1)
 	for i, t := range queue[1:] {
 		line := fmt.Sprintf("%d. %s\n", i+1, Short(t.Name, 34))
 		if b.Len()+len(line) > 185 {

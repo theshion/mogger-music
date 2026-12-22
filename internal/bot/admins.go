@@ -35,14 +35,14 @@ func reloadAdminCacheHandler(c *gotdbot.Client, m *gotdbot.Message) error {
 	if lastUsed, ok := reloadRateLimit.Get(reloadKey); ok {
 		if elapsed := now.Sub(lastUsed); elapsed < reloadCooldown {
 			remaining := int32((reloadCooldown - elapsed).Seconds())
-			_, _ = m.ReplyText(c, fmt.Sprintf("⏳ chill for %s before reloading again", utils.SecToMin(remaining)), nil)
+			_, _ = m.ReplyText(c, fmt.Sprintf("chill for %s before reloading again", utils.SecToMin(remaining)), nil)
 			return nil
 		}
 	}
 
 	reloadRateLimit.Set(reloadKey, now)
 
-	reply, err := m.ReplyText(c, "🔄 refreshing the admin list…", nil)
+	reply, err := m.ReplyText(c, "refreshing the admin list…", nil)
 	if err != nil {
 		c.Logger.Warn(
 			"Failed to send reloading message",
@@ -62,12 +62,12 @@ func reloadAdminCacheHandler(c *gotdbot.Client, m *gotdbot.Message) error {
 			"chat_id", m.ChatId,
 			"error", err,
 		)
-		_, _ = reply.EditText(c, "😵 couldn't refresh the admin list", nil)
+		_, _ = reply.EditText(c, "couldn't refresh the admin list", nil)
 		return gotdbot.EndGroups
 	}
 
 	c.Logger.Info("Reloaded administrator cache", "chat_id", m.ChatId, "count", len(admins))
-	_, _ = reply.EditText(c, "✅ admin list refreshed", nil)
+	_, _ = reply.EditText(c, "✓ admin list refreshed", nil)
 	return gotdbot.EndGroups
 }
 
@@ -89,7 +89,7 @@ func extractInviteLink(input string) string {
 
 func joinHandler(c *gotdbot.Client, m *gotdbot.Message) error {
 	if m.IsPrivate() {
-		_, _ = m.ReplyText(c, "🫠 this only works in groups", nil)
+		_, _ = m.ReplyText(c, "this only works in groups", nil)
 		return gotdbot.EndGroups
 	}
 
@@ -98,7 +98,7 @@ func joinHandler(c *gotdbot.Client, m *gotdbot.Message) error {
 	}
 
 	link := extractInviteLink(m.Args())
-	reply, err := m.ReplyText(c, "🚪 bringing the assistant in…", nil)
+	reply, err := m.ReplyText(c, "bringing the assistant in…", nil)
 	if err != nil {
 		c.Logger.Warn("Failed to send join message", "chat_id", m.ChatId, "error", err)
 		return gotdbot.EndGroups
@@ -106,13 +106,13 @@ func joinHandler(c *gotdbot.Client, m *gotdbot.Message) error {
 
 	acc, err := calls.Calls.JoinAssistant(c, m.ChatId, link)
 	if err != nil {
-		_, _ = reply.EditText(c, fmt.Sprintf("😵 the assistant couldn't join:\n\n%s", err.Error()), &gotdbot.EditMessageTextOpts{
+		_, _ = reply.EditText(c, fmt.Sprintf("the assistant couldn't join:\n\n%s", err.Error()), &gotdbot.EditMessageTextOpts{
 			ParseMode: "HTML",
 		})
 		return gotdbot.EndGroups
 	}
 
-	_, _ = reply.EditText(c, fmt.Sprintf("✅ <b>%s</b> (assistant) is in · <code>%d</code>", html.EscapeString(acc.App.Me().FirstName), acc.App.Me().ID), &gotdbot.EditMessageTextOpts{
+	_, _ = reply.EditText(c, fmt.Sprintf("✓ <b>%s</b> (assistant) is in · <code>%d</code>", html.EscapeString(acc.App.Me().FirstName), acc.App.Me().ID), &gotdbot.EditMessageTextOpts{
 		ParseMode: "HTML",
 	})
 

@@ -26,18 +26,18 @@ func createPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	args := Args(m)
 	if args == "" {
-		_, err := m.ReplyText(c, "📂 <b>new playlist</b>\n<code>/createplaylist late night vibes</code>", replyOpts)
+		_, err := m.ReplyText(c, "<b>new playlist</b>\n<code>/createplaylist late night vibes</code>", replyOpts)
 		return err
 	}
 
 	userPlaylists, err := db.Instance.GetUserPlaylists(userID)
 	if err != nil {
-		_, err = m.ReplyText(c, "😵 couldn't load your playlists, try later", nil)
+		_, err = m.ReplyText(c, "couldn't load your playlists, try later", nil)
 		return err
 	}
 
 	if len(userPlaylists) >= 10 {
-		_, _ = m.ReplyText(c, "📂 10 playlists max — delete one with /deleteplaylist", nil)
+		_, _ = m.ReplyText(c, "10 playlists max — delete one with /deleteplaylist", nil)
 		return td.EndGroups
 	}
 
@@ -47,7 +47,7 @@ func createPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	playlistID, err := db.Instance.CreatePlaylist(args, userID)
 	if err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("😵 couldn't create it: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("couldn't create it: %s", err.Error()), nil)
 		return err
 	}
 
@@ -102,7 +102,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			fmt.Sprintf("😵 couldn't delete it: %s", err.Error()),
+			fmt.Sprintf("couldn't delete it: %s", err.Error()),
 			nil,
 		)
 		return err
@@ -110,7 +110,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 
 	_, err = m.ReplyText(
 		c,
-		fmt.Sprintf("🗑 <b>%s</b> is gone", html.EscapeString(playlist.Name)),
+		fmt.Sprintf("<b>%s</b> is gone", html.EscapeString(playlist.Name)),
 		&td.SendMessageOpts{ParseMode: "HTML"},
 	)
 
@@ -167,7 +167,7 @@ func addToPlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			fmt.Sprintf("😵 couldn't get that track: %s", err.Error()),
+			fmt.Sprintf("couldn't get that track: %s", err.Error()),
 			nil,
 		)
 		return err
@@ -194,7 +194,7 @@ func addToPlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			fmt.Sprintf("😵 couldn't add it: %s", err.Error()),
+			fmt.Sprintf("couldn't add it: %s", err.Error()),
 			nil,
 		)
 		return err
@@ -233,12 +233,12 @@ func removeFromPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	playlist, err := db.Instance.GetPlaylist(playlistID)
 	if err != nil {
-		_, err = m.ReplyText(c, "📂 playlist not found", nil)
+		_, err = m.ReplyText(c, "playlist not found", nil)
 		return err
 	}
 
 	if playlist.UserID != userID {
-		_, err = m.ReplyText(c, "🙅 that's not your playlist", nil)
+		_, err = m.ReplyText(c, "that's not your playlist", nil)
 		return err
 	}
 
@@ -247,7 +247,7 @@ func removeFromPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	if err == nil {
 		if songIndex < 1 || songIndex > len(playlist.Songs) {
-			_, err := m.ReplyText(c, "🔢 that song number doesn't exist", nil)
+			_, err := m.ReplyText(c, "that song number doesn't exist", nil)
 			return err
 		}
 		trackID = playlist.Songs[songIndex-1].TrackID
@@ -261,17 +261,17 @@ func removeFromPlaylistHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if trackID == "" {
-		_, err = m.ReplyText(c, "🤷 that song isn't in there", nil)
+		_, err = m.ReplyText(c, "that song isn't in there", nil)
 		return err
 	}
 
 	err = db.Instance.RemoveSongFromPlaylist(playlistID, trackID)
 	if err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("😵 couldn't remove it: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("couldn't remove it: %s", err.Error()), nil)
 		return err
 	}
 
-	_, err = m.ReplyText(c, fmt.Sprintf("🗑 removed from '%s'", playlist.Name), nil)
+	_, err = m.ReplyText(c, fmt.Sprintf("removed from '%s'", playlist.Name), nil)
 	return err
 }
 
@@ -290,7 +290,7 @@ func playlistInfoHandler(c *td.Client, m *td.Message) error {
 
 	playlist, err := db.Instance.GetPlaylist(args)
 	if err != nil {
-		_, err = m.ReplyText(c, "📂 playlist not found", nil)
+		_, err = m.ReplyText(c, "playlist not found", nil)
 		return err
 	}
 
@@ -314,10 +314,10 @@ func playlistInfoHandler(c *td.Client, m *td.Message) error {
 
 	if len([]rune(text)) > 3000 {
 		var sb strings.Builder
-		sb.WriteString("<h5>🎵 Playlist Info</h5>")
+		sb.WriteString("<h5>Playlist Info</h5>")
 		sb.WriteString(fmt.Sprintf("<p><b>Name:</b> %s<br><b>Owner:</b> %s<br><b>Songs:</b> %d</p>", html.EscapeString(playlist.Name), html.EscapeString(ownerName), len(playlist.Songs)))
 		sb.WriteString("<details>")
-		sb.WriteString("<summary><b>📜 Click to View Songs</b></summary>")
+		sb.WriteString("<summary><b>Click to View Songs</b></summary>")
 		sb.WriteString("<br>")
 		sb.WriteString("<table bordered striped>")
 		sb.WriteString("<tr>")
@@ -359,12 +359,12 @@ func myPlaylistsHandler(c *td.Client, m *td.Message) error {
 
 	playlists, err := db.Instance.GetUserPlaylists(userID)
 	if err != nil {
-		_, err := m.ReplyText(c, fmt.Sprintf("😵 couldn't load your playlists: %s", err.Error()), nil)
+		_, err := m.ReplyText(c, fmt.Sprintf("couldn't load your playlists: %s", err.Error()), nil)
 		return err
 	}
 
 	if len(playlists) == 0 {
-		_, err := m.ReplyText(c, "📂 no playlists yet — tap 💾 save on the player or /createplaylist", nil)
+		_, err := m.ReplyText(c, "no playlists yet — tap save on the player or /createplaylist", nil)
 		return err
 	}
 
@@ -372,13 +372,13 @@ func myPlaylistsHandler(c *td.Client, m *td.Message) error {
 	for _, playlist := range playlists {
 		playlistInfo = append(
 			playlistInfo,
-			fmt.Sprintf("📂 <b>%s</b> · <code>%s</code>", html.EscapeString(playlist.Name), playlist.ID),
+			fmt.Sprintf("<b>%s</b> · <code>%s</code>", html.EscapeString(playlist.Name), playlist.ID),
 		)
 	}
 
 	_, err = m.ReplyText(
 		c,
-		fmt.Sprintf("📂 <b>your playlists</b>\n\n%s\n\n<i>play one: /play &lt;id&gt;</i>", strings.Join(playlistInfo, "\n")),
+		fmt.Sprintf("<b>your playlists</b>\n\n%s\n\n<i>play one: /play &lt;id&gt;</i>", strings.Join(playlistInfo, "\n")),
 		&td.SendMessageOpts{ParseMode: "HTML"},
 	)
 

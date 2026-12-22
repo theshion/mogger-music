@@ -150,7 +150,7 @@ func onRestriction(client *gotdbot.Client, chatID, userID, assistantID int64, ol
 
 		if userID == assistantID {
 			msg := fmt.Sprintf(
-				"⚠️ My assistant has been restricted in this chat.\n\n"+
+				"My assistant has been restricted in this chat.\n\n"+
 					"If this was a mistake, please unrestrict <code>%d</code>.",
 				assistantID,
 			)
@@ -207,7 +207,7 @@ func onBan(client *gotdbot.Client, chatID, userID, assistantID int64) error {
 	if userID == assistantID {
 		cache.ChatCache.ClearChat(chatID)
 		msg := fmt.Sprintf(
-			"🚫 My assistant has been banned from this chat.\n\n"+
+			"My assistant has been banned from this chat.\n\n"+
 				"If this was a mistake, please unban <code>%d</code>.",
 			assistantID,
 		)
@@ -273,7 +273,7 @@ func getSupergroup(client *gotdbot.Client, chatID int64) (*gotdbot.Supergroup, e
 }
 
 func sendJoinLog(client *gotdbot.Client, chatID int64, _ *gotdbot.Supergroup) {
-	text := fmt.Sprintf("<b>🤖 Bot Joined a New Chat</b>\n📌 <b>Chat ID:</b> <code>%d</code>", chatID)
+	text := fmt.Sprintf("<b>Bot Joined a New Chat</b>\n<b>Chat ID:</b> <code>%d</code>", chatID)
 	if _, err := client.SendMessage(config.LoggerId, text, &gotdbot.SendMessageOpts{
 		ParseMode: "HTML",
 	}); err != nil {

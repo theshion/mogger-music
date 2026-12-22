@@ -28,11 +28,11 @@ func getHelpCategories() map[string]struct {
 		Markup  *td.ReplyMarkupInlineKeyboard
 	}{
 		"help_user": {
-			Title: "🎧 for everyone",
+			Title: "for everyone",
 			Content: `<p>anyone in the gc can use these.</p>
 
 <details open>
-  <summary>▶️ play stuff</summary>
+  <summary>playback</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/play [song]</code></td><td>play a song — name, link, or reply to an audio/video. short: <code>/p</code></td></tr>
@@ -48,7 +48,7 @@ func getHelpCategories() map[string]struct {
 </details>
 
 <details>
-  <summary>✨ general</summary>
+  <summary>general</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/start</code></td><td>check i'm alive</td></tr>
@@ -61,11 +61,11 @@ func getHelpCategories() map[string]struct {
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_admin": {
-			Title: "🛡 for admins",
+			Title: "for admins",
 			Content: `<p>group admins and people they /auth.</p>
 
 <details open>
-  <summary>🎛 controls</summary>
+  <summary>controls</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/skip</code></td><td>next song pls</td></tr>
@@ -80,7 +80,7 @@ func getHelpCategories() map[string]struct {
 </details>
 
 <details>
-  <summary>📜 queue & access</summary>
+  <summary>queue & access</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/remove [number]</code></td><td>kick a song out of the queue</td></tr>
@@ -95,37 +95,37 @@ func getHelpCategories() map[string]struct {
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_buttons": {
-			Title: "🎛 player buttons",
+			Title: "player buttons",
 			Content: `<p>every song comes with a now-playing card and these buttons. queue is open to everyone, the rest follow /settings → who can control.</p>
 
 <details open>
-  <summary>🎛 the panel</summary>
+  <summary>the panel</summary>
   <table bordered striped>
     <tr><th>button</th><th>what it does</th></tr>
-    <tr><td>⏸ pause · ▶️ resume</td><td>hold the song / carry on</td></tr>
-    <tr><td>⏭ skip</td><td>next song in the queue</td></tr>
-    <tr><td>⏹ stop</td><td>end the session and clear the queue</td></tr>
-    <tr><td>⏪ 10s · ⏩ 10s</td><td>rewind or skip ahead 10 seconds</td></tr>
-    <tr><td>🔁 replay</td><td>start the song over from 0:00</td></tr>
-    <tr><td>🔂 loop</td><td>repeat this song (up to 10x) — tap again to stop</td></tr>
-    <tr><td>🔇 mute · 🔊 unmute</td><td>silence the vc without stopping</td></tr>
-    <tr><td>📜 queue</td><td>peek at what's next (popup, anyone can tap)</td></tr>
-    <tr><td>💾 save</td><td>add the song to your playlist · /myplaylists</td></tr>
+    <tr><td>↺</td><td>replay — start the song over from 0:00</td></tr>
+    <tr><td>◂◂ · ▸▸</td><td>rewind / skip ahead 10 seconds</td></tr>
+    <tr><td>❚❚ · ▸</td><td>pause / resume</td></tr>
+    <tr><td>▸▸|</td><td>skip to the next song</td></tr>
+    <tr><td>↻ loop</td><td>repeat this song (up to 10x) — tap again to stop</td></tr>
+    <tr><td>mute</td><td>silence the vc without stopping</td></tr>
+    <tr><td>≡ queue</td><td>peek at what's next (popup, anyone can tap)</td></tr>
+    <tr><td>+ save</td><td>add the song to your playlist · /myplaylists</td></tr>
+    <tr><td>■ stop</td><td>end the session and clear the queue</td></tr>
   </table>
 </details>
 
 <details>
-  <summary>🔁 after the session</summary>
-  <p>when the queue runs out or someone hits stop, tap <b>🔁 play it again</b> to bring the last song back — or send <code>/again</code>.</p>
+  <summary>after the session</summary>
+  <p>when the queue runs out or someone hits stop, tap <b>↺ play it again</b> to bring the last song back — or send <code>/again</code>.</p>
 </details>`,
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_devs": {
-			Title: "🧑‍💻 for devs",
+			Title: "for devs",
 			Content: `<p>bot owner and devs only.</p>
 
 <details open>
-  <summary>⚙️ system</summary>
+  <summary>system</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/stats</code></td><td>bot, server and db stats</td></tr>
@@ -138,11 +138,11 @@ func getHelpCategories() map[string]struct {
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_owner": {
-			Title: "👑 for the owner",
+			Title: "for the owner",
 			Content: `<p>the group owner runs the show.</p>
 
 <details open>
-  <summary>⚙️ settings</summary>
+  <summary>settings</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/settings</code></td><td>who can /play, who can control, auto-delete, silent mode, autoplay, language</td></tr>
@@ -151,11 +151,11 @@ func getHelpCategories() map[string]struct {
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_playlist": {
-			Title: "📂 playlists",
-			Content: `<p>your own playlists — tap 💾 save on the player to add the current song.</p>
+			Title: "playlists",
+			Content: `<p>your own playlists — tap save on the player to add the current song.</p>
 
 <details open>
-  <summary>📂 manage</summary>
+  <summary>manage</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/createplaylist</code></td><td>make a new playlist</td></tr>
@@ -169,11 +169,11 @@ func getHelpCategories() map[string]struct {
 			Markup: utils.BackHelpMenuKeyboard(),
 		},
 		"help_autoplay": {
-			Title: "♾ autoplay",
+			Title: "autoplay",
 			Content: `<p>queue ran out? i'll keep the vibe going with similar songs.</p>
 
 <details open>
-  <summary>♾ autoplay</summary>
+  <summary>autoplay</summary>
   <table bordered striped>
     <tr><th>command</th><th>what it does</th></tr>
     <tr><td><code>/autoplay</code></td><td>turn it on or off for this group</td></tr>
@@ -195,14 +195,14 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	helpCategories := getHelpCategories()
 
 	if strings.Contains(data, "help_all") {
-		_ = cb.Answer(c, "📖 commands", nil)
+		_ = cb.Answer(c, "commands", nil)
 		response := fmt.Sprintf(
-			"<h3>📖 the commands</h3>\n"+
+			"<h3>the commands</h3>\n"+
 				"<p>hey %s — pick a menu below. tip: the <b>/</b> button next to the message box lists every command.</p>\n\n"+
-				"<details open><summary>⚡ quick start</summary>"+
+				"<details open><summary>quick start</summary>"+
 				"<p>1️⃣ add me to the group and make me admin</p>"+
 				"<p>2️⃣ start a voice chat</p>"+
-				"<p>3️⃣ send <code>/play song name</code> — or <code>/vplay</code> for video 🎧</p>"+
+				"<p>3️⃣ send <code>/play song name</code> — or <code>/vplay</code> for video</p>"+
 				"</details>",
 			html.EscapeString(user.FirstName),
 		)
@@ -217,7 +217,7 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	}
 
 	if strings.Contains(data, "help_back") {
-		_ = cb.Answer(c, "🏠 home", nil)
+		_ = cb.Answer(c, "home", nil)
 
 		response := welcomeHTML(user.FirstName, c.Me().FirstName)
 
@@ -242,6 +242,6 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		return nil
 	}
 
-	_ = cb.Answer(c, "🤔 that menu doesn't exist", &td.CallbackAnswerOpts{ShowAlert: true})
+	_ = cb.Answer(c, "that menu doesn't exist", &td.CallbackAnswerOpts{ShowAlert: true})
 	return nil
 }

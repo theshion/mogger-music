@@ -32,7 +32,7 @@ func pauseHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if _, err := calls.Calls.Pause(chatID); err != nil {
-		_, _ = m.ReplyText(c, fmt.Sprintf("😵 couldn't pause: %s", err.Error()), nil)
+		_, _ = m.ReplyText(c, fmt.Sprintf("couldn't pause: %s", err.Error()), nil)
 		return nil
 	}
 
@@ -47,7 +47,7 @@ func resumeHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 
 	if chatID > 0 {
-		_, _ = m.ReplyText(c, "🫠 this only works in groups", nil)
+		_, _ = m.ReplyText(c, "this only works in groups", nil)
 		return nil
 	}
 
@@ -57,7 +57,7 @@ func resumeHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if _, err := calls.Calls.Resume(chatID); err != nil {
-		_, _ = m.ReplyText(c, fmt.Sprintf("😵 couldn't resume: %s", err.Error()), nil)
+		_, _ = m.ReplyText(c, fmt.Sprintf("couldn't resume: %s", err.Error()), nil)
 		return nil
 	}
 

@@ -97,7 +97,7 @@ func shellRunner(c *td.Client, m *td.Message) error {
 
 	finalOutput := strings.Join(outputParts, "\n")
 	if strings.TrimSpace(finalOutput) == "" {
-		finalOutput = "<b>📭 No output was returned</b>"
+		finalOutput = "<b>No output was returned</b>"
 	}
 
 	if len(finalOutput) <= 3500 {

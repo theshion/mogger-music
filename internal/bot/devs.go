@@ -29,14 +29,14 @@ func activeVcHandler(c *td.Client, m *td.Message) error {
 	activeChats := cache.ChatCache.GetActiveChats()
 
 	var sb strings.Builder
-	sb.WriteString("<h3>🎵 Active Voice Chats</h3>")
+	sb.WriteString("<h3>Active Voice Chats</h3>")
 
 	if len(activeChats) == 0 {
-		sb.WriteString("<blockquote><b>🔇 No Active Chats:</b> There are currently no active voice or video chats.</blockquote>")
+		sb.WriteString("<blockquote><b>No Active Chats:</b> There are currently no active voice or video chats.</blockquote>")
 	} else {
 		sb.WriteString(fmt.Sprintf("<p>There are currently <b>%d</b> active voice/video chat(s) running.</p>", len(activeChats)))
 		sb.WriteString("<details>")
-		sb.WriteString("<summary><b>📊 Click to Show Active Chats</b></summary>")
+		sb.WriteString("<summary><b>Click to Show Active Chats</b></summary>")
 		sb.WriteString("<br>")
 		sb.WriteString("<table bordered striped>")
 		sb.WriteString("<tr>")
@@ -60,7 +60,7 @@ func activeVcHandler(c *td.Client, m *td.Message) error {
 				durStr := utils.SecToMin(currentSong.Duration)
 				trackLink = fmt.Sprintf("<a href='%s'>%s</a> (%s)", trackURL, trackName, durStr)
 			} else {
-				trackLink = "<i>🔇 No song playing.</i>"
+				trackLink = "<i>No song playing.</i>"
 			}
 
 			sb.WriteString("<tr>")

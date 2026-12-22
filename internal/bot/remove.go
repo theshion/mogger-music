@@ -34,13 +34,13 @@ func removeHandler(c *td.Client, m *td.Message) error {
 
 	queue := cache.ChatCache.GetQueue(chatID)
 	if len(queue) == 0 {
-		_, _ = m.ReplyText(c, "📜 queue's empty", nil)
+		_, _ = m.ReplyText(c, "queue's empty", nil)
 		return nil
 	}
 
 	args := Args(m)
 	if args == "" {
-		_, _ = m.ReplyText(c, "🗑 <b>remove from queue</b>\n\n<code>/remove 2</code> · track #2\n<code>/remove 2-5</code> · tracks 2 to 5\n<code>/remove 1,3</code> · tracks 1 and 3\n<i>numbers are from /queue</i>", replyOpts)
+		_, _ = m.ReplyText(c, "<b>remove from queue</b>\n\n<code>/remove 2</code> · track #2\n<code>/remove 2-5</code> · tracks 2 to 5\n<code>/remove 1,3</code> · tracks 1 and 3\n<i>numbers are from /queue</i>", replyOpts)
 		return nil
 	}
 
@@ -77,7 +77,7 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(tracksToRemove) == 0 {
-		_, _ = m.ReplyText(c, "🔢 use numbers from /queue, like <code>/remove 2</code>", replyOpts)
+		_, _ = m.ReplyText(c, "use numbers from /queue, like <code>/remove 2</code>", replyOpts)
 		return nil
 	}
 
@@ -91,7 +91,7 @@ func removeHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if len(sortedTracks) == 0 {
-		_, _ = m.ReplyText(c, "🤷 none of those are in the queue", nil)
+		_, _ = m.ReplyText(c, "none of those are in the queue", nil)
 		return nil
 	}
 
@@ -105,9 +105,9 @@ func removeHandler(c *td.Client, m *td.Message) error {
 
 	var err error
 	if len(sortedTracks) == 1 {
-		_, err = messaging.Reply(c, m, fmt.Sprintf("🗑 <b>removed #%d</b> · by %s", sortedTracks[0], ui.Esc(firstName(c, m))), replyOpts)
+		_, err = messaging.Reply(c, m, fmt.Sprintf("<b>removed #%d</b> · by %s", sortedTracks[0], ui.Esc(firstName(c, m))), replyOpts)
 	} else {
-		_, err = messaging.Reply(c, m, fmt.Sprintf("🗑 <b>removed %d tracks</b> · by %s", len(sortedTracks), ui.Esc(firstName(c, m))), replyOpts)
+		_, err = messaging.Reply(c, m, fmt.Sprintf("<b>removed %d tracks</b> · by %s", len(sortedTracks), ui.Esc(firstName(c, m))), replyOpts)
 	}
 
 	return err

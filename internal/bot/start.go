@@ -25,26 +25,26 @@ func pingHandler(c *td.Client, m *td.Message) error {
 
 	start := time.Now()
 
-	msg, err := m.ReplyText(c, "🏓 pinging…", nil)
+	msg, err := m.ReplyText(c, "pinging…", nil)
 	if err != nil {
 		return err
 	}
 
 	latency := time.Since(start).Milliseconds()
 	uptime := getFormattedDuration(time.Since(startTime))
-	mood := "smooth af ✨"
+	mood := "smooth af"
 	switch {
 	case latency > 1500:
-		mood = "kinda laggy rn 🐢"
+		mood = "kinda laggy rn"
 	case latency > 600:
-		mood = "doing okay 👌"
+		mood = "doing okay"
 	}
 
 	response := fmt.Sprintf(
-		"🏓 <b>pong!</b> · %s\n\n"+
-			"<blockquote>⚡ latency  <code>%d ms</code>\n"+
-			"⏳ uptime   <code>%s</code>\n"+
-			"🧵 routines <code>%d</code></blockquote>",
+		"<b>pong!</b> · %s\n\n"+
+			"<blockquote>latency  <code>%d ms</code>\n"+
+			"uptime   <code>%s</code>\n"+
+			"routines <code>%d</code></blockquote>",
 		mood, latency, uptime, runtime.NumGoroutine(),
 	)
 
@@ -56,11 +56,11 @@ func pingHandler(c *td.Client, m *td.Message) error {
 func welcomeHTML(name, botName string) string {
 	return fmt.Sprintf(
 		"<img src=\"%s\"/>\n"+
-			"<h3>yo %s 👋</h3>\n"+
+			"<h3>yo %s</h3>\n"+
 			"<p><b>%s</b> is your gc's aux cord — music and video, straight into the voice chat.</p>\n\n"+
-			"<p>🎧 <code>/play</code> a song · 🎬 <code>/vplay</code> a video · 📜 <code>/queue</code> to see what's next</p>\n\n"+
+			"<p><code>/play</code> a song · <code>/vplay</code> a video · <code>/queue</code> to see what's next</p>\n\n"+
 			"<p><i>youtube, spotify, jiosaavn, apple music, soundcloud & more. no cap.</i></p>\n\n"+
-			"<p>add me to your group, make me admin, start a vc and drop a /play 🔥</p>",
+			"<p>add me to your group, make me admin, start a vc and drop a /play</p>",
 		config.StartImg,
 		html.EscapeString(name),
 		html.EscapeString(botName),
@@ -89,7 +89,7 @@ func startHandler(c *td.Client, m *td.Message) error {
 
 	uptime := getFormattedDuration(time.Since(startTime))
 	htmlText := fmt.Sprintf(
-		"<h3>🎧 %s is up</h3>\n"+
+		"<h3>%s is up</h3>\n"+
 			"<p>online for <code>%s</code> · ready when you are</p>\n\n"+
 			"<p>start a voice chat and send <code>/play song name</code> — or <code>/vplay</code> for video.</p>",
 		html.EscapeString(c.Me().FirstName),

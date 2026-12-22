@@ -29,7 +29,7 @@ func queueHandler(c *td.Client, m *td.Message) error {
 
 	chat, err := c.GetChat(chatID)
 	if err != nil {
-		_, _ = m.ReplyText(c, "😵 couldn't load this chat", nil)
+		_, _ = m.ReplyText(c, "couldn't load this chat", nil)
 		return nil
 	}
 
@@ -46,21 +46,21 @@ func queueHandler(c *td.Client, m *td.Message) error {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "📜 <b>the queue</b> · %s\n\n", ui.Esc(ui.Short(chat.Title, 40)))
-	b.WriteString("🎧 <b>now vibing</b>\n<blockquote>")
+	fmt.Fprintf(&b, "<b>the queue</b> · %s\n\n", ui.Esc(ui.Short(chat.Title, 40)))
+	b.WriteString("<b>now vibing</b>\n<blockquote>")
 	fmt.Fprintf(&b, "<b>%s</b>\n", ui.Esc(truncate(current.Name, 60)))
 	fmt.Fprintf(&b, "%s <code>%s / %s</code>", ui.Bar(played, current.Duration, 10), ui.Dur(played), ui.Dur(current.Duration))
 	if current.Loop > 0 {
-		fmt.Fprintf(&b, " · 🔁 x%d", current.Loop)
+		fmt.Fprintf(&b, " · ↺ x%d", current.Loop)
 	}
-	fmt.Fprintf(&b, "\n🙋 %s</blockquote>", ui.Esc(current.User))
+	fmt.Fprintf(&b, "\n%s</blockquote>", ui.Esc(current.User))
 
 	if len(queue) > 1 {
 		var total int32
 		for _, song := range queue[1:] {
 			total += song.Duration
 		}
-		fmt.Fprintf(&b, "\n⏭ <b>up next</b> · %d tracks · <code>%s</code>\n<blockquote expandable>", len(queue)-1, ui.Dur(total))
+		fmt.Fprintf(&b, "\n▸▸| <b>up next</b> · %d tracks · <code>%s</code>\n<blockquote expandable>", len(queue)-1, ui.Dur(total))
 		for i, song := range queue[1:] {
 			if i >= 14 {
 				fmt.Fprintf(&b, "…and %d more", len(queue)-15)
@@ -75,7 +75,7 @@ func queueHandler(c *td.Client, m *td.Message) error {
 
 	text := b.String()
 	if len(text) > 4096 {
-		text = fmt.Sprintf("📜 <b>the queue</b>\n\n🎧 %s\n<code>%s / %s</code>\n\n%d tracks in total",
+		text = fmt.Sprintf("<b>the queue</b>\n\n%s\n<code>%s / %s</code>\n\n%d tracks in total",
 			ui.Esc(truncate(current.Name, 45)), ui.Dur(played), ui.Dur(current.Duration), len(queue))
 	}
 

@@ -16,36 +16,36 @@ import (
 
 // groupCommands is the "/" menu members see in groups, most used first.
 var groupCommands = []td.BotCommand{
-	{Command: "play", Description: "🎧 play a song — name, link or reply to audio"},
-	{Command: "vplay", Description: "🎬 stream a video in the vc"},
-	{Command: "queue", Description: "📜 now playing + up next"},
-	{Command: "skip", Description: "⏭ next song"},
-	{Command: "pause", Description: "⏸ pause"},
-	{Command: "resume", Description: "▶️ resume"},
-	{Command: "replay", Description: "🔁 restart the current song"},
-	{Command: "again", Description: "🔂 play the last song again"},
-	{Command: "seek", Description: "⏩ jump ahead, e.g. /seek 30"},
-	{Command: "loop", Description: "🔂 repeat the current song, e.g. /loop 3"},
-	{Command: "stop", Description: "⏹ end the session and clear the queue"},
-	{Command: "mute", Description: "🔇 mute the vc"},
-	{Command: "unmute", Description: "🔊 unmute the vc"},
-	{Command: "remove", Description: "🗑 remove a song from the queue, e.g. /remove 2"},
-	{Command: "mix", Description: "🌀 queue a mix of songs like this one"},
-	{Command: "autoplay", Description: "♾ keep the vibe going when the queue ends"},
-	{Command: "myplaylists", Description: "📂 your saved playlists"},
-	{Command: "settings", Description: "⚙️ who can play, auto-delete and more"},
-	{Command: "help", Description: "📖 all commands"},
-	{Command: "ping", Description: "🏓 am i alive?"},
+	{Command: "play", Description: "play a song — name, link or reply to audio"},
+	{Command: "vplay", Description: "stream a video in the vc"},
+	{Command: "queue", Description: "now playing + up next"},
+	{Command: "skip", Description: "next song"},
+	{Command: "pause", Description: "pause the music"},
+	{Command: "resume", Description: "resume the music"},
+	{Command: "replay", Description: "restart the current song"},
+	{Command: "again", Description: "play the last song again"},
+	{Command: "seek", Description: "jump ahead, e.g. /seek 30"},
+	{Command: "loop", Description: "repeat the current song, e.g. /loop 3"},
+	{Command: "stop", Description: "end the session and clear the queue"},
+	{Command: "mute", Description: "mute the vc"},
+	{Command: "unmute", Description: "unmute the vc"},
+	{Command: "remove", Description: "remove a song from the queue, e.g. /remove 2"},
+	{Command: "mix", Description: "queue a mix of songs like this one"},
+	{Command: "autoplay", Description: "keep playing similar songs when the queue ends"},
+	{Command: "myplaylists", Description: "your saved playlists"},
+	{Command: "settings", Description: "who can play, auto-delete and more"},
+	{Command: "help", Description: "all commands"},
+	{Command: "ping", Description: "am i alive?"},
 }
 
 // privateCommands is the menu in the bot's own chat.
 var privateCommands = []td.BotCommand{
-	{Command: "start", Description: "👋 welcome + add me to your group"},
-	{Command: "help", Description: "📖 all commands"},
-	{Command: "myplaylists", Description: "📂 your saved playlists"},
-	{Command: "createplaylist", Description: "➕ make a new playlist"},
-	{Command: "privacy", Description: "🔒 what data i keep"},
-	{Command: "ping", Description: "🏓 am i alive?"},
+	{Command: "start", Description: "welcome + add me to your group"},
+	{Command: "help", Description: "all commands"},
+	{Command: "myplaylists", Description: "your saved playlists"},
+	{Command: "createplaylist", Description: "make a new playlist"},
+	{Command: "privacy", Description: "what data i keep"},
+	{Command: "ping", Description: "am i alive?"},
 }
 
 // SetCommandMenu fills the "/" menu Telegram shows next to the message box.
@@ -77,14 +77,14 @@ func replayHandler(c *td.Client, m *td.Message) error {
 		return nil
 	}
 	if track.Duration <= 0 {
-		_, _ = m.ReplyText(c, "🔴 it's a live stream, can't rewind that", nil)
+		_, _ = m.ReplyText(c, "it's a live stream, can't rewind that", nil)
 		return nil
 	}
 	if err := calls.Calls.SeekTo(c, chatID, 0); err != nil {
-		_, _ = m.ReplyText(c, "😵 couldn't restart it rn, try again", nil)
+		_, _ = m.ReplyText(c, "couldn't restart it rn, try again", nil)
 		return nil
 	}
-	_, _ = m.ReplyText(c, "🔁 <b>from the top</b> · "+ui.Esc(ui.Short(track.Name, 60)), &td.SendMessageOpts{ParseMode: "HTML"})
+	_, _ = m.ReplyText(c, "↺ <b>from the top</b> · "+ui.Esc(ui.Short(track.Name, 60)), &td.SendMessageOpts{ParseMode: "HTML"})
 	return nil
 }
 
@@ -96,7 +96,7 @@ func againHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 	song, ok := cache.ChatCache.GetLastPlayed(chatID)
 	if !ok {
-		_, _ = m.ReplyText(c, "🤷 nothing to replay yet · /play something", nil)
+		_, _ = m.ReplyText(c, "nothing to replay yet · /play something", nil)
 		return nil
 	}
 	if song.FilePath != "" {
