@@ -70,7 +70,7 @@ func TestPlaysWithMongo(t *testing.T) {
 	}
 
 	// Group settings survive a round trip without the cache.
-	if db.GetCardStyle(chat) != "vinyl" || db.GetVoteSkip(chat) || db.GetAutoplayDefault(chat) {
+	if db.GetCardStyle(chat) != "zine" || db.GetVoteSkip(chat) || db.GetAutoplayDefault(chat) {
 		t.Error("wrong defaults")
 	}
 	for _, err := range []error{db.SetCardStyle(chat, "poster"), db.SetVoteSkip(chat, true), db.SetAutoplayDefault(chat, true),

@@ -6,6 +6,7 @@ Group voice chat mein gaana aur video chalane wala Telegram bot: `/play`, `/vpla
 Har gaane ke saath ek **card** aata hai jiske rang gaane ke cover se aur waveform asli audio se banti hai.
 
 <p align="center">
+  <img src="assets/preview-zine.jpg" alt="zine card" width="98%">
   <img src="assets/preview-vinyl.jpg" alt="vinyl card" width="32%">
   <img src="assets/preview-poster.jpg" alt="poster card" width="32%">
   <img src="assets/preview-cinema.jpg" alt="cinema card" width="32%">
@@ -15,7 +16,7 @@ Har gaane ke saath ek **card** aata hai jiske rang gaane ke cover se aur wavefor
 
 ## Kya khaas hai (original TgMusicBot ke mukable)
 
-- **3 card designs:** `vinyl`, `poster`, `cinema`, ya `mix` (har gaane par alag). `/settings` → *card style*.
+- **4 card designs:** `zine` (default), `vinyl`, `poster`, `cinema`, ya `mix` (har gaane par alag). `/settings` → *card style*.
 - **Live player:** ek group mein ek hi player message. Progress bar khud chalta hai, aur wahin se replay, ±10s, pause, skip,
   loop, queue, sound, lyrics, save aur stop. Naya gaana aate hi purana player hat jaata hai.
 - **Sound effects:** bass, slowed, nightcore, 8d, lofi, concert, karaoke, crisp, soft. Saath mein speed (0.5x–2x) aur volume (10–200).
@@ -108,5 +109,5 @@ Baaki saari settings `sample.env` mein hain.
 ## License & credits
 
 Mogger Music, [TgMusicBot](https://github.com/AshokShau/TgMusicBot) (© Ashok Shau) ka modified version hai,
-aur **GNU GPL v3** ke under hai (dekho `LICENSE` aur `NOTICE.md`). Fonts: Unbounded, Outfit, Noto Sans Devanagari (SIL OFL 1.1).
+aur **GNU GPL v3** ke under hai (dekho `LICENSE` aur `NOTICE.md`). Fonts: Unbounded, Outfit, Noto Sans Devanagari, Anton (SIL OFL 1.1), Special Elite, Permanent Marker (Apache 2.0).
 Statue models: [Three D Scans](https://threedscans.com) (copyright-free), dekho `tools/dm-art`.

@@ -2,4 +2,6 @@ node_modules
 models
 cut
 out
+cards
+__pycache__
 package*.json

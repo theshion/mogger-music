@@ -159,7 +159,7 @@ var helpPages = map[string]helpPage{
 				{"who can /play", "everyone or admins"},
 				{"who can control", "everyone or admins"},
 				{"vote skip", "3 members skip together"},
-				{"card style", "vinyl, poster, cinema, mix"},
+				{"card style", "zine, vinyl, poster, cinema, mix"},
 				{"autoplay", "music never runs out"},
 				{"silent mode", "no player messages"},
 				{"delete commands", "keeps the chat clean"},

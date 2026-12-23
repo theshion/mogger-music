@@ -167,11 +167,11 @@ func (db *Database) SetCmdDelete(chatID int64, cmdDelete bool) error {
 	return err
 }
 
-// GetCardStyle is the now-playing picture a group picked (default vinyl).
+// GetCardStyle is the now-playing picture a group picked (default zine).
 func (db *Database) GetCardStyle(chatID int64) string {
 	chat, _ := db.getChat(chatID)
 	if chat == nil || !slices.Contains(thumb.Styles, chat.CardStyle) {
-		return thumb.StyleVinyl
+		return thumb.StyleZine
 	}
 	return chat.CardStyle
 }

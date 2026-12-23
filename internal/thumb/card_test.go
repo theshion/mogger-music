@@ -1,10 +1,13 @@
 package thumb
 
 import (
+	"fmt"
+	"hash/fnv"
 	"image"
 	"image/color"
 	"image/jpeg"
 	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,7 +58,7 @@ func TestRenderSamples(t *testing.T) {
 		{"paused", Card{Title: "Blinding Lights", Artist: "The Weeknd", Duration: 200, Requester: "Mogger",
 			Platform: "spotify", Status: "Paused"}, fakeCover(640, 640, 0)},
 	}
-	for _, style := range []string{StyleVinyl, StylePoster, StyleCinema} {
+	for _, style := range Styles[:len(Styles)-1] {
 		for _, tc := range cards {
 			tc.card.Style = style
 			tc.name = style + "-" + tc.name
@@ -72,6 +75,38 @@ func TestRenderSamples(t *testing.T) {
 			}
 			_ = jpeg.Encode(f, img, &jpeg.Options{Quality: 90})
 			_ = f.Close()
+		}
+	}
+}
+
+// Awkward titles must not crash the cut-out layout or run off the card.
+func TestZineTitles(t *testing.T) {
+	fontMu.Lock()
+	defer fontMu.Unlock()
+	fronts := map[uint64]int{}
+	for i, title := range []string{"", "- | -", "a", "🔥🔥", "सूर्यास्त", strings.Repeat("w", 200), strings.Repeat("on ", 90), "file_name_01.mp3", "Самая 夜に駆ける", "x - y (z) [w] {v}"} {
+		z := &zine{dst: image.NewRGBA(image.Rect(0, 0, W, H)), paper: image.NewGray(image.Rect(0, 0, 600, 400)), r: rand.New(rand.NewPCG(uint64(i), 7))}
+		if end := z.title(Card{Title: title}, 742, 1218, 128, 448); end < 128 || end > 460 {
+			t.Errorf("%q ends at %.0f", title, end)
+		}
+		for y := 0; y < H; y++ {
+			if z.dst.RGBAAt(W-20, y).A != 0 {
+				t.Errorf("%q runs off the card", title)
+				break
+			}
+		}
+	}
+	for i := 0; i < 600; i++ {
+		h := fnv.New64a()
+		fmt.Fprintf(h, "song %d", i)
+		fronts[(h.Sum64()>>8)%zineFronts]++
+	}
+	if len(fronts) != zineFronts {
+		t.Errorf("props not varied: %v", fronts)
+	}
+	for i := 0; i < zineFronts; i++ {
+		if zinePart(fmt.Sprintf("front%d.webp", i)) == nil || zinePart(fmt.Sprintf("back%d.jpg", i%zineBacks)) == nil {
+			t.Errorf("picture %d missing", i)
 		}
 	}
 }

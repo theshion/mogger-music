@@ -51,13 +51,14 @@ type Card struct {
 	IsVideo   bool
 	Status    string // badge text, default NOW PLAYING
 
-	Style     string    // vinyl (default), poster, cinema or mix
+	Style     string    // zine (default), vinyl, poster, cinema or mix
 	AudioPath string    // local file; its real waveform is drawn on the card
 	Wave      []float64 // set by Generate from AudioPath, or given directly
 }
 
 // Card styles a group can pick in /settings.
 const (
+	StyleZine   = "zine"
 	StyleVinyl  = "vinyl"
 	StylePoster = "poster"
 	StyleCinema = "cinema"
@@ -65,18 +66,18 @@ const (
 )
 
 // Styles lists the choices in the order the settings button cycles through them.
-var Styles = []string{StyleVinyl, StylePoster, StyleCinema, StyleMix}
+var Styles = []string{StyleZine, StyleVinyl, StylePoster, StyleCinema, StyleMix}
 
 // ResolveStyle turns a setting into a concrete style; "mix" picks one by song.
 func ResolveStyle(style, seed string) string {
 	switch style {
-	case StylePoster, StyleCinema:
+	case StyleVinyl, StylePoster, StyleCinema:
 		return style
 	case StyleMix:
 		sum := sha1.Sum([]byte("style|" + seed))
-		return Styles[int(sum[0])%3]
+		return Styles[int(sum[0])%(len(Styles)-1)]
 	}
-	return StyleVinyl
+	return StyleZine
 }
 
 // Brand palette (banner and avatars): violet -> pink -> orange.
@@ -95,7 +96,7 @@ func Generate(ctx context.Context, c Card, dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	sum := sha1.Sum([]byte(fmt.Sprintf("v2|%s|%s|%s|%d|%s|%s|%s|%t|%s|%s",
+	sum := sha1.Sum([]byte(fmt.Sprintf("v3|%s|%s|%s|%d|%s|%s|%s|%t|%s|%s",
 		c.Title, c.Artist, c.Views, c.Duration, c.Requester, c.Platform, c.CoverURL, c.IsVideo, c.Status, ResolveStyle(c.Style, c.Title))))
 	path := filepath.Join(dir, "card_"+hex.EncodeToString(sum[:10])+".jpg")
 	if st, err := os.Stat(path); err == nil && st.Size() > 0 {
@@ -243,8 +244,10 @@ func Render(c Card, art image.Image) *image.RGBA {
 		renderPoster(dst, c, art, t)
 	case StyleCinema:
 		renderCinema(dst, c, art, t)
-	default:
+	case StyleVinyl:
 		renderVinyl(dst, c, art, t)
+	default:
+		renderZine(dst, c, art)
 	}
 	return dst
 }

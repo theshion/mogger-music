@@ -26,7 +26,7 @@ var settingInfo = map[string]string{
 	"play":     "who can start songs with /play: everyone, or only admins and people they /auth",
 	"admin":    "who can pause, skip, seek, change the sound or stop: everyone, or only admins and people they /auth",
 	"vote":     "when only admins control the player: 3 members together can skip a song, and whoever asked for it can skip it alone",
-	"card":     "the picture that comes with every song: vinyl, poster, cinema, or mix for a different one each time",
+	"card":     "the picture that comes with every song: zine, vinyl, poster, cinema, or mix for a different one each time",
 	"autoplay": "when the queue ends i keep going with similar songs, in every session",
 	"silent":   "no player messages at all, the music just plays",
 	"delete":   "remove /commands from the chat after reading them",
