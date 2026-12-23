@@ -98,7 +98,7 @@ func Buttons(chatID int64, mode string) *td.ReplyMarkupInlineKeyboard {
 // ProgressText is the bar on the panel: 1:12 ▰▰▰▱▱▱▱▱▱▱ 4:28
 func ProgressText(played, total int32) string {
 	if total <= 0 {
-		return "● live · " + thumb.FormatDuration(played)
+		return "● Live · " + thumb.FormatDuration(played)
 	}
 	played = min(max(played, 0), total)
 	return thumb.FormatDuration(played) + "  " + Bar(played, total, 10) + "  " + thumb.FormatDuration(total)
@@ -116,13 +116,13 @@ func TimePopup(chatID int64) string {
 		left := float64(max(t.Duration-played, 0)) / fx.Get(chatID).Tempo()
 		lines = append(lines, thumb.FormatDuration(played)+" of "+thumb.FormatDuration(t.Duration)+" · "+thumb.FormatDuration(int32(left))+" left")
 	} else {
-		lines = append(lines, "live · on for "+thumb.FormatDuration(played))
+		lines = append(lines, "Live · On for "+thumb.FormatDuration(played))
 	}
 	if label := fx.Get(chatID).Label(); label != "" {
-		lines = append(lines, "sound: "+label)
+		lines = append(lines, "Sound: "+label)
 	}
 	if len(queue) > 1 {
-		lines = append(lines, "next: "+Short(TrackName(queue[1]), 50))
+		lines = append(lines, "Next: "+Short(TrackName(queue[1]), 50))
 	}
 	return strings.Join(lines, "\n")
 }

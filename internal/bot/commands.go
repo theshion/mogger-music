@@ -16,47 +16,47 @@ import (
 
 // groupCommands is the "/" menu members see in groups, most used first.
 var groupCommands = []td.BotCommand{
-	{Command: "play", Description: "play a song: name, link or reply"},
-	{Command: "search", Description: "pick a song from a list"},
-	{Command: "vplay", Description: "stream a video"},
-	{Command: "np", Description: "bring the player back down"},
-	{Command: "queue", Description: "what's on and what's next"},
-	{Command: "skip", Description: "next song"},
-	{Command: "pause", Description: "pause the music"},
-	{Command: "resume", Description: "resume the music"},
-	{Command: "stop", Description: "end the session"},
-	{Command: "lyrics", Description: "words of this song"},
-	{Command: "fx", Description: "bass, slowed, 8d and more"},
-	{Command: "speed", Description: "faster or slower, e.g. /speed 1.25"},
+	{Command: "play", Description: "Play a song: name, link or reply"},
+	{Command: "search", Description: "Pick a song from a list"},
+	{Command: "vplay", Description: "Stream a video"},
+	{Command: "np", Description: "Bring the player back down"},
+	{Command: "queue", Description: "What's on and what's next"},
+	{Command: "skip", Description: "Next song"},
+	{Command: "pause", Description: "Pause the music"},
+	{Command: "resume", Description: "Resume the music"},
+	{Command: "stop", Description: "End the session"},
+	{Command: "lyrics", Description: "Words of this song"},
+	{Command: "fx", Description: "Bass, slowed, 8d and more"},
+	{Command: "speed", Description: "Faster or slower, e.g. /speed 1.25"},
 	{Command: "volume", Description: "10 to 200, e.g. /volume 80"},
-	{Command: "again", Description: "play the last song again"},
-	{Command: "history", Description: "the last ten songs"},
-	{Command: "top", Description: "this group's chart"},
-	{Command: "replay", Description: "start this song over"},
-	{Command: "seek", Description: "jump ahead, e.g. /seek 30"},
-	{Command: "loop", Description: "repeat this song, e.g. /loop 3"},
-	{Command: "shuffle", Description: "mix up the queue"},
-	{Command: "jump", Description: "play a queued song now, e.g. /jump 3"},
-	{Command: "move", Description: "reorder the queue, e.g. /move 5 1"},
-	{Command: "remove", Description: "take a song out, e.g. /remove 2"},
-	{Command: "clear", Description: "empty the queue"},
-	{Command: "mix", Description: "queue songs like this one"},
-	{Command: "autoplay", Description: "similar songs when the queue ends"},
-	{Command: "myplaylists", Description: "your playlists"},
-	{Command: "settings", Description: "who can play, card style and more"},
-	{Command: "help", Description: "all commands"},
+	{Command: "again", Description: "Play the last song again"},
+	{Command: "history", Description: "The last ten songs"},
+	{Command: "top", Description: "This group's chart"},
+	{Command: "replay", Description: "Start this song over"},
+	{Command: "seek", Description: "Jump ahead, e.g. /seek 30"},
+	{Command: "loop", Description: "Repeat this song, e.g. /loop 3"},
+	{Command: "shuffle", Description: "Mix up the queue"},
+	{Command: "jump", Description: "Play a queued song now, e.g. /jump 3"},
+	{Command: "move", Description: "Reorder the queue, e.g. /move 5 1"},
+	{Command: "remove", Description: "Take a song out, e.g. /remove 2"},
+	{Command: "clear", Description: "Empty the queue"},
+	{Command: "mix", Description: "Queue songs like this one"},
+	{Command: "autoplay", Description: "Similar songs when the queue ends"},
+	{Command: "myplaylists", Description: "Your playlists"},
+	{Command: "settings", Description: "Who can play, card style and more"},
+	{Command: "help", Description: "All commands"},
 }
 
 // privateCommands is the menu in the bot's own chat.
 var privateCommands = []td.BotCommand{
-	{Command: "start", Description: "welcome + add me to your group"},
-	{Command: "help", Description: "all commands"},
-	{Command: "myplaylists", Description: "your saved playlists"},
-	{Command: "createplaylist", Description: "make a new playlist"},
-	{Command: "lyrics", Description: "words of a song, e.g. /lyrics song name"},
-	{Command: "privacy", Description: "what data i keep"},
-	{Command: "forgetme", Description: "take my name out of the play history"},
-	{Command: "ping", Description: "am i alive?"},
+	{Command: "start", Description: "Welcome + add me to your group"},
+	{Command: "help", Description: "All commands"},
+	{Command: "myplaylists", Description: "Your saved playlists"},
+	{Command: "createplaylist", Description: "Make a new playlist"},
+	{Command: "lyrics", Description: "Words of a song, e.g. /lyrics song name"},
+	{Command: "privacy", Description: "What data I keep"},
+	{Command: "forgetme", Description: "Take my name out of the play history"},
+	{Command: "ping", Description: "Am I alive?"},
 }
 
 // SetCommandMenu fills the "/" menu Telegram shows next to the message box.
@@ -88,16 +88,16 @@ func replayHandler(c *td.Client, m *td.Message) error {
 		return nil
 	}
 	if track.Duration <= 0 {
-		_, _ = m.ReplyText(c, "it's a live stream, can't rewind that", nil)
+		_, _ = m.ReplyText(c, "It's a live stream, can't rewind that", nil)
 		return nil
 	}
 	if err := calls.Calls.SeekTo(c, chatID, 0); err != nil {
-		_, _ = m.ReplyText(c, "couldn't restart it rn, try again", nil)
+		_, _ = m.ReplyText(c, "Couldn't restart it rn, try again", nil)
 		return nil
 	}
 	ui.SetPanelMode(chatID, "play")
 	ui.RefreshPanel(c, chatID)
-	_, _ = m.ReplyText(c, "↺ <b>from the top</b> · "+ui.Esc(ui.Short(ui.TrackName(track), 60)), &td.SendMessageOpts{ParseMode: "HTML"})
+	_, _ = m.ReplyText(c, "↺ <b>From the top</b> · "+ui.Esc(ui.Short(ui.TrackName(track), 60)), &td.SendMessageOpts{ParseMode: "HTML"})
 	return nil
 }
 
@@ -109,7 +109,7 @@ func againHandler(c *td.Client, m *td.Message) error {
 	chatID := m.ChatId
 	song, ok := cache.ChatCache.GetLastPlayed(chatID)
 	if !ok {
-		_, _ = m.ReplyText(c, "nothing to replay yet · /play something", nil)
+		_, _ = m.ReplyText(c, "Nothing to replay yet · /play something", nil)
 		return nil
 	}
 	if song.FilePath != "" {

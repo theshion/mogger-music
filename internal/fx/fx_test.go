@@ -26,7 +26,7 @@ func TestSettings(t *testing.T) {
 	if got := s.Tempo(); math.Abs(got-1.5) > 1e-9 {
 		t.Errorf("tempo = %v", got)
 	}
-	if got := s.Label(); got != "nightcore · 1.25x · vol 80%" {
+	if got := s.Label(); got != "Nightcore · 1.25x · Vol 80%" {
 		t.Errorf("label = %q", got)
 	}
 	Set(-1, s)
@@ -82,6 +82,23 @@ func TestChainsInFFmpeg(t *testing.T) {
 		}
 		if clipped > 0 || peak < 500 {
 			t.Errorf("%+v: %d clipped samples, peak %d", s, clipped, peak)
+		}
+	}
+}
+
+// ffmpeg filter names are lower-case; the effect names people see are not.
+func TestNames(t *testing.T) {
+	for _, p := range Presets {
+		if p.Name[0] >= 'a' && p.Name[0] <= 'z' {
+			t.Errorf("%s: name %q starts with a small letter", p.Key, p.Name)
+		}
+		s := Settings{Preset: p.Key, Speed: 1.5, Volume: 150}
+		for _, chain := range []string{s.AudioFilter(), s.VideoFilter()} {
+			for _, f := range strings.Split(chain, ",") {
+				if f != "" && (f[0] < 'a' || f[0] > 'z') {
+					t.Errorf("%s: filter %q", p.Key, f)
+				}
+			}
 		}
 	}
 }

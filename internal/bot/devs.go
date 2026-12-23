@@ -88,7 +88,7 @@ func clearAssistantsHandler(c *td.Client, m *td.Message) error {
 
 	done, err := db.Instance.ClearAllAssistants()
 	if err != nil {
-		_, _ = m.ReplyText(c, fmt.Sprintf("failed to clear assistants: %s", err.Error()), nil)
+		_, _ = m.ReplyText(c, fmt.Sprintf("Failed to clear assistants: %s", err.Error()), nil)
 		return td.EndGroups
 	}
 

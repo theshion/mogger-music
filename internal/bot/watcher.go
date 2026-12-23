@@ -23,9 +23,9 @@ func handleVoiceChatMessage(c *td.Client, update *td.UpdateNewMessage) error {
 	chatID := m.ChatId
 
 	if m.IsGroup() {
-		text := "<b>this group is too old-school for voice chats</b>\n\n" +
-			"telegram has to turn it into a supergroup first: open the group settings, set <i>chat history for new members</i> to visible, then add me again and make me admin.\n\n" +
-			"<i>i'm leaving for now, see you in a minute</i>"
+		text := "<b>This group is too old-school for voice chats</b>\n\n" +
+			"Telegram has to turn it into a supergroup first: open the group settings, set <i>chat history for new members</i> to visible, then add me again and make me admin.\n\n" +
+			"<i>I'm leaving for now, see you in a minute</i>"
 
 		_, _ = c.SendMessage(chatID, text, &td.SendMessageOpts{
 			ReplyMarkup:           utils.AddMeMarkup(c.Me().Usernames.EditableUsername),
@@ -47,7 +47,7 @@ func handleVoiceChatMessage(c *td.Client, update *td.UpdateNewMessage) error {
 	switch m.Content.(type) {
 	case *td.MessageVideoChatStarted:
 		cache.ChatCache.ClearChat(chatID)
-		message = "●  voice chat is on · /play song name"
+		message = "●  Voice chat is on · /play song name"
 	case *td.MessageVideoChatEnded:
 		cache.ChatCache.ClearChat(chatID)
 		ui.RemovePanel(c, chatID)

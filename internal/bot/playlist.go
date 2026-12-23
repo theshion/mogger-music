@@ -28,13 +28,13 @@ func createPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	args := Args(m)
 	if args == "" {
-		_, err := m.ReplyText(c, "<b>new playlist</b>\n<code>/createplaylist late night vibes</code>", replyOpts)
+		_, err := m.ReplyText(c, "<b>New playlist</b>\n<code>/createplaylist late night vibes</code>", replyOpts)
 		return err
 	}
 
 	userPlaylists, err := db.Instance.GetUserPlaylists(userID)
 	if err != nil {
-		_, err = m.ReplyText(c, "couldn't load your playlists, try later", nil)
+		_, err = m.ReplyText(c, "Couldn't load your playlists, try later", nil)
 		return err
 	}
 
@@ -49,14 +49,14 @@ func createPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	playlistID, err := db.Instance.CreatePlaylist(args, userID)
 	if err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("couldn't create it: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("Couldn't create it: %s", err.Error()), nil)
 		return err
 	}
 
 	_, err = m.ReplyText(
 		c,
 		fmt.Sprintf(
-			"✓  <b>%s</b> is ready\nid: <code>%s</code>\n<i>tap + save on the player, or /addtoplaylist</i>",
+			"✓  <b>%s</b> is ready\nID: <code>%s</code>\n<i>Tap + Save on the player, or /addtoplaylist</i>",
 			html.EscapeString(args),
 			playlistID,
 		),
@@ -85,7 +85,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			"playlist not found · /myplaylists shows your ids",
+			"Playlist not found · /myplaylists shows your IDs",
 			nil,
 		)
 		return err
@@ -94,7 +94,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 	if playlist.UserID != userID {
 		_, err := m.ReplyText(
 			c,
-			"that's not your playlist",
+			"That's not your playlist",
 			nil,
 		)
 		return err
@@ -104,7 +104,7 @@ func deletePlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			fmt.Sprintf("couldn't delete it: %s", err.Error()),
+			fmt.Sprintf("Couldn't delete it: %s", err.Error()),
 			nil,
 		)
 		return err
@@ -140,7 +140,7 @@ func addToPlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			"playlist not found · /myplaylists shows your ids",
+			"Playlist not found · /myplaylists shows your IDs",
 			nil,
 		)
 		return err
@@ -169,7 +169,7 @@ func addToPlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			fmt.Sprintf("couldn't get that track: %s", err.Error()),
+			fmt.Sprintf("Couldn't get that track: %s", err.Error()),
 			nil,
 		)
 		return err
@@ -196,7 +196,7 @@ func addToPlaylistHandler(c *td.Client, m *td.Message) error {
 	if err != nil {
 		_, err := m.ReplyText(
 			c,
-			fmt.Sprintf("couldn't add it: %s", err.Error()),
+			fmt.Sprintf("Couldn't add it: %s", err.Error()),
 			nil,
 		)
 		return err
@@ -235,12 +235,12 @@ func removeFromPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	playlist, err := db.Instance.GetPlaylist(playlistID)
 	if err != nil {
-		_, err = m.ReplyText(c, "playlist not found", nil)
+		_, err = m.ReplyText(c, "Playlist not found", nil)
 		return err
 	}
 
 	if playlist.UserID != userID {
-		_, err = m.ReplyText(c, "that's not your playlist", nil)
+		_, err = m.ReplyText(c, "That's not your playlist", nil)
 		return err
 	}
 
@@ -249,7 +249,7 @@ func removeFromPlaylistHandler(c *td.Client, m *td.Message) error {
 
 	if err == nil {
 		if songIndex < 1 || songIndex > len(playlist.Songs) {
-			_, err := m.ReplyText(c, "that song number doesn't exist", nil)
+			_, err := m.ReplyText(c, "That song number doesn't exist", nil)
 			return err
 		}
 		trackID = playlist.Songs[songIndex-1].TrackID
@@ -263,17 +263,17 @@ func removeFromPlaylistHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if trackID == "" {
-		_, err = m.ReplyText(c, "that song isn't in there", nil)
+		_, err = m.ReplyText(c, "That song isn't in there", nil)
 		return err
 	}
 
 	err = db.Instance.RemoveSongFromPlaylist(playlistID, trackID)
 	if err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("couldn't remove it: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("Couldn't remove it: %s", err.Error()), nil)
 		return err
 	}
 
-	_, err = m.ReplyText(c, fmt.Sprintf("removed from '%s'", playlist.Name), nil)
+	_, err = m.ReplyText(c, fmt.Sprintf("Removed from '%s'", playlist.Name), nil)
 	return err
 }
 
@@ -292,7 +292,7 @@ func playlistInfoHandler(c *td.Client, m *td.Message) error {
 
 	playlist, err := db.Instance.GetPlaylist(args)
 	if err != nil {
-		_, err = m.ReplyText(c, "playlist not found", nil)
+		_, err = m.ReplyText(c, "Playlist not found", nil)
 		return err
 	}
 
@@ -305,7 +305,7 @@ func playlistInfoHandler(c *td.Client, m *td.Message) error {
 	fmt.Fprintf(&b, "<h3>%s</h3>\n<p>by %s · %d songs · <code>/play %s</code></p>\n",
 		ui.Esc(playlist.Name), ui.Esc(ownerName), len(playlist.Songs), ui.Esc(playlist.ID))
 	if len(playlist.Songs) > 0 {
-		b.WriteString("<details open><summary>songs</summary><table bordered striped>")
+		b.WriteString("<details open><summary>Songs</summary><table bordered striped>")
 		for i, song := range playlist.Songs {
 			if i == 100 { // longer tables no longer fit one message
 				fmt.Fprintf(&b, "<tr><td></td><td>…and %d more</td><td></td></tr>", len(playlist.Songs)-i)
@@ -333,19 +333,19 @@ func myPlaylistsHandler(c *td.Client, m *td.Message) error {
 func playlistsText(userID int64) string {
 	playlists, err := db.Instance.GetUserPlaylists(userID)
 	if err != nil {
-		return "couldn't load your playlists rn, try again in a bit"
+		return "Couldn't load your playlists rn, try again in a bit"
 	}
 	if len(playlists) == 0 {
-		return "<b>no playlists yet</b>\n\n<blockquote>tap <b>+ save</b> on the player while a song you like is on\nor <code>/createplaylist late night</code></blockquote>"
+		return "<b>No playlists yet</b>\n\n<blockquote>Tap <b>+ Save</b> on the player while a song you like is on\nOr <code>/createplaylist late night</code></blockquote>"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "<b>your playlists</b> · %d\n\n<blockquote>", len(playlists))
+	fmt.Fprintf(&b, "<b>Your playlists</b> · %d\n\n<blockquote>", len(playlists))
 	for i, p := range playlists {
 		if i > 0 {
 			b.WriteString("\n")
 		}
 		fmt.Fprintf(&b, "<b>%s</b> · %d songs\n<code>/play %s</code>", ui.Esc(ui.Short(p.Name, 30)), len(p.Songs), ui.Esc(p.ID))
 	}
-	b.WriteString("</blockquote>\n<i>tap a line to copy it, then send it in your group</i>")
+	b.WriteString("</blockquote>\n<i>Tap a line to copy it, then send it in your group</i>")
 	return b.String()
 }

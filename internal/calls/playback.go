@@ -202,7 +202,7 @@ func (c *TelegramCalls) prepareTrackDownload(bot *td.Client, song *utils.PlayerC
 	err := c.fetch(bot, song)
 	if err != nil {
 		logger.Warn("couldn't load a track", "name", song.Name, "error", err)
-		_, _ = reply.EditText(bot, "✕  <b>couldn't load</b> "+ui.Esc(ui.Short(ui.TrackName(song), 60))+" · skipping to the next…", &td.EditMessageTextOpts{ParseMode: "HTML"})
+		_, _ = reply.EditText(bot, "✕  <b>Couldn't load</b> "+ui.Esc(ui.Short(ui.TrackName(song), 60))+" · Skipping to the next…", &td.EditMessageTextOpts{ParseMode: "HTML"})
 	}
 	return err
 }

@@ -150,8 +150,8 @@ func onRestriction(client *gotdbot.Client, chatID, userID, assistantID int64, ol
 
 		if userID == assistantID {
 			msg := fmt.Sprintf(
-				"✕  <b>my assistant got restricted here</b>, playback may fail\n"+
-					"not on purpose? lift it for <code>%d</code>",
+				"✕  <b>My assistant got restricted here</b>, playback may fail\n"+
+					"Not on purpose? Lift it for <code>%d</code>",
 				assistantID,
 			)
 			if _, err := client.SendMessage(chatID, msg, &gotdbot.SendMessageOpts{
@@ -207,8 +207,8 @@ func onBan(client *gotdbot.Client, chatID, userID, assistantID int64) error {
 	if userID == assistantID {
 		cache.ChatCache.ClearChat(chatID)
 		msg := fmt.Sprintf(
-			"✕  <b>my assistant got banned here</b>, so there's no music\n"+
-				"not on purpose? unban <code>%d</code>",
+			"✕  <b>My assistant got banned here</b>, so there's no music\n"+
+				"Not on purpose? Unban <code>%d</code>",
 			assistantID,
 		)
 		if _, err := client.SendMessage(chatID, msg, &gotdbot.SendMessageOpts{

@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode"
 
 	"ashokshau/tgmusic/internal/thumb"
 	td "github.com/AshokShau/gotdbot"
@@ -65,6 +66,11 @@ func TestHelpMatchesCommands(t *testing.T) {
 	for key, text := range texts {
 		balanced(t, text)
 		check(key, text)
+		for _, line := range strings.FieldsFunc(regexp.MustCompile(`<[^>]+>`).ReplaceAllString(strings.ReplaceAll(text, "</code>", "\n"), ""), func(r rune) bool { return r == '\n' }) {
+			if line = strings.TrimSpace(line); line != "" && unicode.IsLower([]rune(line)[0]) && line[0] != 'x' {
+				t.Errorf("%s: small letter: %q", key, line)
+			}
+		}
 		plain := html.UnescapeString(regexp.MustCompile(`<[^>]+>`).ReplaceAllString(text, ""))
 		if n := len([]rune(plain)); n > 1000 {
 			t.Errorf("%s: %d characters, a caption holds 1024", key, n)
@@ -72,7 +78,7 @@ func TestHelpMatchesCommands(t *testing.T) {
 	}
 	for _, list := range [][]td.BotCommand{groupCommands, privateCommands} {
 		for _, c := range list {
-			if !known[c.Command] || len(c.Description) > 40 {
+			if !known[c.Command] || len(c.Description) > 40 || unicode.IsLower(rune(c.Description[0])) {
 				t.Errorf("menu entry /%s: missing or too long", c.Command)
 			}
 		}

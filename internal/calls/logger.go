@@ -23,7 +23,7 @@ func sendLogger(client *td.Client, chatID int64, song *utils.PlayerCache) {
 	}
 
 	text := fmt.Sprintf(
-		"♪  <b>playing</b> in <code>%d</code>\n\n<blockquote><b><a href=\"%s\">%s</a></b>\n%s · %s · video: %t\nasked by %s</blockquote>",
+		"♪  <b>Playing</b> in <code>%d</code>\n\n<blockquote><b><a href=\"%s\">%s</a></b>\n%s · %s · Video: %t\nRequested by %s</blockquote>",
 		chatID, ui.Esc(song.URL), ui.Esc(ui.Short(song.Name, 90)), ui.Dur(song.Duration), ui.Esc(song.Platform), song.IsVideo, ui.Esc(song.User),
 	)
 

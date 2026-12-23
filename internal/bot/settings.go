@@ -23,14 +23,14 @@ import (
 
 // settingInfo explains a setting when its name is tapped (popups hold 200 characters).
 var settingInfo = map[string]string{
-	"play":     "who can start songs with /play: everyone, or only admins and people they /auth",
-	"admin":    "who can pause, skip, seek, change the sound or stop: everyone, or only admins and people they /auth",
-	"vote":     "when only admins control the player: 3 members together can skip a song, and whoever asked for it can skip it alone",
-	"card":     "the picture that comes with every song: zine, vinyl, poster, cinema, or mix for a different one each time",
-	"autoplay": "when the queue ends i keep going with similar songs, in every session",
-	"silent":   "no player messages at all, the music just plays",
-	"delete":   "remove /commands from the chat after reading them",
-	"clean":    "delete my own messages after a few minutes, the player too",
+	"play":     "Who can start songs with /play: everyone, or only admins and people they /auth",
+	"admin":    "Who can pause, skip, seek, change the sound or stop: everyone, or only admins and people they /auth",
+	"vote":     "When only admins control the player: 3 members together can skip a song, and whoever asked for it can skip it alone",
+	"card":     "The picture that comes with every song: zine, vinyl, poster, cinema, or mix for a different one each time",
+	"autoplay": "When the queue ends I keep going with similar songs, in every session",
+	"silent":   "No player messages at all, the music just plays",
+	"delete":   "Remove /commands from the chat after reading them",
+	"clean":    "Delete my own messages after a few minutes, the player too",
 }
 
 // cleanSteps is what "delete my posts" cycles through; 0 = keep them.
@@ -57,13 +57,13 @@ func settingsView(chatID int64) (utils.SettingsView, error) {
 }
 
 func settingsText(title string) string {
-	return "<b>settings</b> · " + ui.Esc(ui.Short(title, 50)) +
-		"\n\n<i>tap a value to change it, tap a name to see what it does</i>"
+	return "<b>Settings</b> · " + ui.Esc(ui.Short(title, 50)) +
+		"\n\n<i>Tap a value to change it, tap a name to see what it does</i>"
 }
 
 func settingsHandler(c *td.Client, m *td.Message) error {
 	if m.IsPrivate() {
-		_, _ = m.ReplyText(c, "send /settings in your group", nil)
+		_, _ = m.ReplyText(c, "Send /settings in your group", nil)
 		return nil
 	}
 
@@ -81,7 +81,7 @@ func settingsHandler(c *td.Client, m *td.Message) error {
 	}
 	view, err := settingsView(chatID)
 	if err != nil {
-		_, _ = m.ReplyText(c, "couldn't load settings, try again in a bit", nil)
+		_, _ = m.ReplyText(c, "Couldn't load settings, try again in a bit", nil)
 		return td.EndGroups
 	}
 	_, err = m.ReplyText(c, settingsText(chat.Title), &td.SendMessageOpts{ReplyMarkup: utils.SettingsKeyboard(view), ParseMode: td.ParseModeHTML})
@@ -97,7 +97,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 	chatID := cb.ChatId
 	chat, err := c.GetChat(chatID)
 	if err != nil || !messaging.IsGroup(chat) {
-		return cb.Answer(c, "settings only work in groups", alert)
+		return cb.Answer(c, "Settings only work in groups", alert)
 	}
 
 	key := strings.TrimPrefix(cb.DataString(), "settings_")
@@ -105,7 +105,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 		return cb.Answer(c, settingInfo[name], alert)
 	}
 	if settingInfo[key] == "" {
-		return cb.Answer(c, "old button, open /settings again", nil)
+		return cb.Answer(c, "Old button, open /settings again", nil)
 	}
 	for _, need := range []string{"main", key} {
 		if accessErr := cache.SettingsAccess(c, chatID, cb.SenderUserId, need); accessErr != nil {
@@ -114,7 +114,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 	}
 	now, err := settingsView(chatID)
 	if err != nil {
-		return cb.Answer(c, "couldn't load settings, try again in a bit", nil)
+		return cb.Answer(c, "Couldn't load settings, try again in a bit", nil)
 	}
 
 	switch key {
@@ -139,7 +139,7 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 		err = db.Instance.SetSilentMode(chatID, !now.Silent)
 	case "delete":
 		if !now.DeleteCmds && !cache.BotCanDeleteCommands(c, chatID) {
-			return cb.Answer(c, "i need the delete messages permission for that", alert)
+			return cb.Answer(c, "I need the delete messages permission for that", alert)
 		}
 		err = db.Instance.SetCmdDelete(chatID, !now.DeleteCmds)
 	case "clean":
@@ -156,13 +156,13 @@ func settingsCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery, cancel
 	}
 	if err != nil {
 		c.Logger.Warn("couldn't save a setting", "key", key, "error", err)
-		return cb.Answer(c, "couldn't save that, try again", alert)
+		return cb.Answer(c, "Couldn't save that, try again", alert)
 	}
 	view, err := settingsView(chatID)
 	if err != nil {
-		return cb.Answer(c, "couldn't load settings, try again in a bit", nil)
+		return cb.Answer(c, "Couldn't load settings, try again in a bit", nil)
 	}
-	_ = cb.Answer(c, "✓ saved", nil)
+	_ = cb.Answer(c, "✓ Saved", nil)
 	_, err = cb.EditMessageText(c, settingsText(chat.Title), &td.EditMessageTextOpts{ReplyMarkup: utils.SettingsKeyboard(view), ParseMode: td.ParseModeHTML})
 	return err
 }

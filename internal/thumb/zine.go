@@ -101,7 +101,7 @@ func renderZine(dst *image.RGBA, c Card, art image.Image) {
 		facts = append(facts, v)
 	}
 	if p := platformName(c.Platform); p != "" && p != artistOf(c, small) {
-		facts = append(facts, strings.ToLower(p))
+		facts = append(facts, p)
 	}
 	tiny := stack(typed, 24)
 	if len(facts) > 0 {
@@ -113,7 +113,7 @@ func renderZine(dst *image.RGBA, c Card, art image.Image) {
 	lw := textWidth(tiny, length, 0)
 	drawText(dst, tiny, length, right-lw, 690, solid(bone), 0)
 	if who := clean(tiny, c.Requester); who != "" {
-		drawText(dst, tiny, fit(tiny, "asked by "+who, 490, 0), 352, 690, solid(withAlpha(bone, 225)), 0)
+		drawText(dst, tiny, fit(tiny, "Requested by "+who, 490, 0), 352, 690, solid(withAlpha(bone, 225)), 0)
 	}
 	grain(dst, 5)
 }

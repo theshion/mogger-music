@@ -46,7 +46,7 @@ func fxCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		_ = cb.Answer(c, ui.NoPlayback, nil)
 		return nil
 	}
-	by := "someone"
+	by := "Someone"
 	if user, err := c.GetUser(cb.SenderUserId); err == nil {
 		by = user.FirstName
 	}
@@ -62,18 +62,18 @@ func fxCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		return nil
 	case "fx_mute":
 		if _, err := calls.Calls.Mute(chatID); err != nil {
-			_ = cb.Answer(c, "couldn't mute rn, try again", nil)
+			_ = cb.Answer(c, "Couldn't mute rn, try again", nil)
 			return nil
 		}
-		_ = cb.Answer(c, "muted", nil)
+		_ = cb.Answer(c, "Muted", nil)
 		ui.ShowPlayer(c, chatID, cb.MessageId, "mute", ui.Muted, by)
 		return nil
 	case "fx_unmute":
 		if _, err := calls.Calls.Unmute(chatID); err != nil {
-			_ = cb.Answer(c, "couldn't unmute rn, try again", nil)
+			_ = cb.Answer(c, "Couldn't unmute rn, try again", nil)
 			return nil
 		}
-		_ = cb.Answer(c, "unmuted", nil)
+		_ = cb.Answer(c, "Unmuted", nil)
 		ui.ShowPlayer(c, chatID, cb.MessageId, "play", ui.Playing, by)
 		return nil
 	}
@@ -85,7 +85,7 @@ func fxCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		return nil
 	}
 	if soundTooSoon(chatID) {
-		_ = cb.Answer(c, "one sec, still changing the last one", nil)
+		_ = cb.Answer(c, "One sec, still changing the last one", nil)
 		return nil
 	}
 	_ = cb.Answer(c, note, nil)
@@ -102,7 +102,7 @@ func soundStep(s fx.Settings, data string) (fx.Settings, string) {
 	speed, volume := s.SpeedValue(), s.VolumeValue()
 	switch data {
 	case "fx_reset":
-		return fx.Settings{}, "↺ back to the original"
+		return fx.Settings{}, "↺ Back to the original"
 	case "fx_speed_-":
 		speed = max(speed-0.1, fx.MinSpeed)
 	case "fx_speed_+":
@@ -118,7 +118,7 @@ func soundStep(s fx.Settings, data string) (fx.Settings, string) {
 	default:
 		p, ok := fx.Find(strings.TrimPrefix(data, "fx_set_"))
 		if !ok {
-			return s, "old button, send /np for a new player"
+			return s, "Old button, send /np for a new player"
 		}
 		if s.Preset == p.Key {
 			s.Preset = ""
@@ -129,9 +129,9 @@ func soundStep(s fx.Settings, data string) (fx.Settings, string) {
 	}
 	s = withDials(s, speed, volume)
 	if strings.HasPrefix(data, "fx_speed") {
-		return s, "speed " + fx.SpeedText(speed)
+		return s, "Speed " + fx.SpeedText(speed)
 	}
-	return s, fmt.Sprintf("volume %d%%", volume)
+	return s, fmt.Sprintf("Volume %d%%", volume)
 }
 
 // withDials stores the dials, with the defaults as zero so Settings compare cleanly.
@@ -161,7 +161,7 @@ func applySound(c *td.Client, m *td.Message, s fx.Settings, note string) error {
 	if s != fx.Get(m.ChatId) {
 		if err := calls.Calls.SetSound(c, m.ChatId, s); err != nil {
 			c.Logger.Warn("sound change failed", "error", err)
-			_, _ = m.ReplyText(c, "couldn't change the sound rn, try again", nil)
+			_, _ = m.ReplyText(c, "Couldn't change the sound rn, try again", nil)
 			return nil
 		}
 		ui.SetPanelMode(m.ChatId, "play")
@@ -178,12 +178,12 @@ func fxHandler(c *td.Client, m *td.Message) error {
 	}
 	now, args := fx.Get(m.ChatId), strings.ToLower(Args(m))
 	if args == "off" || args == "reset" || args == "none" {
-		return applySound(c, m, fx.Settings{}, "<b>original sound</b>")
+		return applySound(c, m, fx.Settings{}, "<b>Original sound</b>")
 	}
 	p, ok := fx.Find(args)
 	if !ok {
 		var b strings.Builder
-		b.WriteString("♪  <b>sound effects</b>\n\n<blockquote>")
+		b.WriteString("♪  <b>Sound effects</b>\n\n<blockquote>")
 		for i, p := range fx.Presets {
 			if i > 0 {
 				b.WriteString("\n")
@@ -194,7 +194,7 @@ func fxHandler(c *td.Client, m *td.Message) error {
 			}
 			fmt.Fprintf(&b, "%s<code>/fx %s</code> · %s", mark, p.Key, p.About)
 		}
-		b.WriteString("</blockquote>\n<code>/fx off</code> · back to the original\n<i>or tap ♪ sound on the player</i>")
+		b.WriteString("</blockquote>\n<code>/fx off</code> · Back to the original\n<i>Or tap ♪ Sound on the player</i>")
 		_, err := m.ReplyText(c, b.String(), replyOpts)
 		return err
 	}
@@ -211,11 +211,11 @@ func speedHandler(c *td.Client, m *td.Message) error {
 	now := fx.Get(m.ChatId)
 	v, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(Args(m)), "x"), 64)
 	if err != nil || !(v >= fx.MinSpeed && v <= fx.MaxSpeed) {
-		_, _ = m.ReplyText(c, fmt.Sprintf("♪  <b>speed is %s</b>\n<code>/speed 1.25</code> · anything from %s to %s, the pitch stays the same",
+		_, _ = m.ReplyText(c, fmt.Sprintf("♪  <b>Speed is %s</b>\n<code>/speed 1.25</code> · Anything from %s to %s, the pitch stays the same",
 			fx.SpeedText(now.SpeedValue()), fx.SpeedText(fx.MinSpeed), fx.SpeedText(fx.MaxSpeed)), replyOpts)
 		return nil
 	}
-	return applySound(c, m, withDials(now, v, now.VolumeValue()), "<b>speed "+fx.SpeedText(v)+"</b>")
+	return applySound(c, m, withDials(now, v, now.VolumeValue()), "<b>Speed "+fx.SpeedText(v)+"</b>")
 }
 
 // volumeHandler is /volume 80.
@@ -226,11 +226,11 @@ func volumeHandler(c *td.Client, m *td.Message) error {
 	now := fx.Get(m.ChatId)
 	v, err := strconv.Atoi(strings.TrimSuffix(strings.TrimSpace(Args(m)), "%"))
 	if err != nil || v < fx.MinVolume || v > fx.MaxVolume {
-		_, _ = m.ReplyText(c, fmt.Sprintf("♪  <b>volume is %d%%</b>\n<code>/volume 80</code> · anything from %d to %d",
+		_, _ = m.ReplyText(c, fmt.Sprintf("♪  <b>Volume is %d%%</b>\n<code>/volume 80</code> · Anything from %d to %d",
 			now.VolumeValue(), fx.MinVolume, fx.MaxVolume), replyOpts)
 		return nil
 	}
-	return applySound(c, m, withDials(now, now.SpeedValue(), v), fmt.Sprintf("<b>volume %d%%</b>", v))
+	return applySound(c, m, withDials(now, now.SpeedValue(), v), fmt.Sprintf("<b>Volume %d%%</b>", v))
 }
 
 // nowHandler is /np: brings the player to the bottom of the chat again.
@@ -250,7 +250,7 @@ func nowHandler(c *td.Client, m *td.Message) error {
 // groupOnly lets every member use a command that only shows something.
 func groupOnly(c *td.Client, m *td.Message) bool {
 	if m.IsPrivate() {
-		_, _ = m.ReplyText(c, "this works in groups, where the music is", nil)
+		_, _ = m.ReplyText(c, "This works in groups, where the music is", nil)
 		return false
 	}
 	deleteCmd(c, m)

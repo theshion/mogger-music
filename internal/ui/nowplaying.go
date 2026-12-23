@@ -71,7 +71,7 @@ func prettyFileName(name string) string {
 	if ext := filepath.Ext(name); len(ext) >= 2 && len(ext) <= 5 {
 		name = strings.TrimSuffix(name, ext)
 	}
-	return strings.TrimSpace(strings.ReplaceAll(name, "_", " "))
+	return utils.Cap(strings.TrimSpace(strings.ReplaceAll(name, "_", " ")))
 }
 
 func cardStatus(status string) string {

@@ -39,7 +39,7 @@ var dmArt embed.FS
 func Picture(title string, variant int, dir string) (string, error) {
 	name := fmt.Sprintf("home%d", ((variant%Homes)+Homes)%Homes)
 	if title != "" {
-		name = strings.ReplaceAll(strings.ReplaceAll(title, " + ", "-"), " ", "-")
+		name = strings.ReplaceAll(strings.ReplaceAll(strings.ToLower(title), " + ", "-"), " ", "-")
 	}
 	data, err := dmArt.ReadFile("dm/" + name + ".jpg")
 	if err != nil {

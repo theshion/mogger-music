@@ -33,7 +33,7 @@ func muteHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if _, err := calls.Calls.Mute(chatID); err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("couldn't mute: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("Couldn't mute: %s", err.Error()), nil)
 		return err
 	}
 
@@ -56,7 +56,7 @@ func unmuteHandler(c *td.Client, m *td.Message) error {
 	}
 
 	if _, err := calls.Calls.Unmute(chatID); err != nil {
-		_, err = m.ReplyText(c, fmt.Sprintf("couldn't unmute: %s", err.Error()), nil)
+		_, err = m.ReplyText(c, fmt.Sprintf("Couldn't unmute: %s", err.Error()), nil)
 		return err
 	}
 

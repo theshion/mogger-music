@@ -177,7 +177,7 @@ func statsHandler(c *td.Client, m *td.Message) error {
 	}
 
 	msg := m
-	sysMsg, err := msg.ReplyText(c, "checking the machine…", nil)
+	sysMsg, err := msg.ReplyText(c, "Checking the machine…", nil)
 	if err != nil {
 		return err
 	}
@@ -192,10 +192,10 @@ func statsHandler(c *td.Client, m *td.Message) error {
 		appMem += " of " + stats.MemLimit
 	}
 
-	text := fmt.Sprintf("<b>%s</b> · up <code>%s</code>\n\n"+
-		"<blockquote><b>server</b>\ncpu  <code>%s</code> of %d cores\nram  <code>%s</code> of %s\ndisk  <code>%s</code> of %s</blockquote>\n"+
-		"<blockquote><b>bot</b>\ncpu  <code>%s</code>\nram  <code>%s</code>\ncalls  <code>%d</code>\nroutines  <code>%d</code>\ngc  <code>%d</code> runs, %s\n%s</blockquote>\n"+
-		"<blockquote><b>people</b>\ngroups  <code>%d</code>\nusers  <code>%d</code></blockquote>",
+	text := fmt.Sprintf("<b>%s</b> · Up <code>%s</code>\n\n"+
+		"<blockquote><b>Server</b>\nCPU  <code>%s</code> of %d cores\nRAM  <code>%s</code> of %s\nDisk  <code>%s</code> of %s</blockquote>\n"+
+		"<blockquote><b>Bot</b>\nCPU  <code>%s</code>\nRAM  <code>%s</code>\nCalls  <code>%d</code>\nRoutines  <code>%d</code>\nGC  <code>%d</code> runs, %s\n%s</blockquote>\n"+
+		"<blockquote><b>People</b>\nGroups  <code>%d</code>\nUsers  <code>%d</code></blockquote>",
 		html.EscapeString(c.Me().FirstName), stats.Uptime,
 		stats.SystemCPU, stats.CPUCores, stats.SystemMemUsed, stats.SystemMemTotal, stats.DiskUsed, stats.DiskTotal,
 		stats.AppCPU, appMem, len(cache.ChatCache.GetActiveChats()), stats.Goroutines, stats.GCCount, stats.GCPause, stats.GoVersion,

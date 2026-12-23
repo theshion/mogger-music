@@ -4,6 +4,7 @@ import (
 	"ashokshau/tgmusic/internal/fx"
 	"strings"
 	"testing"
+	"unicode"
 
 	"github.com/AshokShau/gotdbot"
 )
@@ -20,6 +21,9 @@ func checkKeyboard(t *testing.T, name string, kb *gotdbot.ReplyMarkupInlineKeybo
 		for _, b := range row {
 			if n := len([]rune(b.Text)); b.Text == "" || (len(row) >= 3 && n > 11) || (len(row) == 2 && n > 18) {
 				t.Errorf("%s: label %q doesn't fit a row of %d", name, b.Text, len(row))
+			}
+			if first := strings.IndexFunc(b.Text, unicode.IsLetter); first >= 0 && unicode.IsLower([]rune(b.Text[first:])[0]) && !unicode.IsDigit([]rune(b.Text)[0]) {
+				t.Errorf("%s: %q starts with a small letter", name, b.Text)
 			}
 			for _, r := range b.Text {
 				if r >= 0x1F000 || r == 0xFE0F || r == 0x20E3 {
@@ -73,7 +77,7 @@ func TestKeyboards(t *testing.T) {
 	checkKeyboard(t, "setup", SetupKeyboard("bot"))
 	checkKeyboard(t, "back", BackHelpMenuKeyboard())
 	checkKeyboard(t, "queued", QueueMarkup(strings.Repeat("x", 90)))
-	if got := EndedButtons().Rows[0][0].Text; got != "↺ play it again" {
+	if got := EndedButtons().Rows[0][0].Text; got != "↺ Play it again" {
 		t.Errorf("ended button: %q", got)
 	}
 }

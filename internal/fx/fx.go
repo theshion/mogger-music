@@ -28,23 +28,23 @@ type Preset struct {
 
 // Presets in the order the panel shows them.
 var Presets = []Preset{
-	{Key: "bass", Name: "bass", About: "heavier low end",
+	{Key: "bass", Name: "Bass", About: "Heavier low end",
 		chain: "bass=g=9:f=100:w=0.7"},
-	{Key: "slowed", Name: "slowed", About: "slower and deeper, with reverb",
+	{Key: "slowed", Name: "Slowed", About: "Slower and deeper, with reverb",
 		chain: "aecho=0.8:0.85:55:0.32,aecho=0.8:0.9:97:0.22", rate: 0.86},
-	{Key: "nightcore", Name: "nightcore", About: "faster and higher",
+	{Key: "nightcore", Name: "Nightcore", About: "Faster and higher",
 		chain: "treble=g=1.5", rate: 1.2},
-	{Key: "8d", Name: "8d", About: "circles around you, use headphones",
+	{Key: "8d", Name: "8D", About: "Circles around you, use headphones",
 		chain: "apulsator=hz=0.1:amount=0.9"},
-	{Key: "lofi", Name: "lofi", About: "warm, soft, a bit slower",
+	{Key: "lofi", Name: "Lofi", About: "Warm, soft, a bit slower",
 		chain: "highpass=f=110,lowpass=f=4200,aecho=0.8:0.7:38:0.16", rate: 0.95},
-	{Key: "concert", Name: "concert", About: "big hall echo",
+	{Key: "concert", Name: "Concert", About: "Big hall echo",
 		chain: "extrastereo=m=1.4,aecho=0.8:0.88:70:0.35,aecho=0.8:0.8:130:0.2"},
-	{Key: "karaoke", Name: "karaoke", About: "turns the singer down",
+	{Key: "karaoke", Name: "Karaoke", About: "Turns the singer down",
 		chain: "stereotools=mlev=0.04:slev=1.35"},
-	{Key: "crisp", Name: "crisp", About: "clearer voices and highs",
+	{Key: "crisp", Name: "Crisp", About: "Clearer voices and highs",
 		chain: "treble=g=5:f=4500,bass=g=2:f=90"},
-	{Key: "soft", Name: "soft", About: "evens out loud and quiet",
+	{Key: "soft", Name: "Soft", About: "Evens out loud and quiet",
 		chain: "acompressor=threshold=0.09:ratio=6:attack=15:release=220:makeup=2,lowpass=f=9000"},
 }
 
@@ -65,7 +65,7 @@ type Settings struct {
 func Find(name string) (Preset, bool) {
 	name = strings.ToLower(strings.TrimSpace(name))
 	for _, p := range Presets {
-		if name == p.Key || name == p.Name {
+		if name == p.Key {
 			return p, true
 		}
 	}
@@ -114,7 +114,7 @@ func (s Settings) Default() bool {
 	return s.preset().Key == "" && s.SpeedValue() == 1 && s.VolumeValue() == 100
 }
 
-// Label describes the active changes, e.g. "nightcore · 1.25x · vol 80%", or "".
+// Label describes the active changes, e.g. "Nightcore · 1.25x · Vol 80%", or "".
 func (s Settings) Label() string {
 	var parts []string
 	if p := s.preset(); p.Key != "" {
@@ -124,7 +124,7 @@ func (s Settings) Label() string {
 		parts = append(parts, SpeedText(v))
 	}
 	if v := s.VolumeValue(); v != 100 {
-		parts = append(parts, fmt.Sprintf("vol %d%%", v))
+		parts = append(parts, fmt.Sprintf("Vol %d%%", v))
 	}
 	return strings.Join(parts, " · ")
 }

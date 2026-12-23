@@ -16,7 +16,7 @@ import (
 	td "github.com/AshokShau/gotdbot"
 )
 
-const autoplayText = "∞  <b>autoplay</b>\n\nwhen the queue ends i keep going with songs like the last one.\n<i>this is for the current session · /settings makes it permanent</i>"
+const autoplayText = "∞  <b>Autoplay</b>\n\nWhen the queue ends I keep going with songs like the last one.\n<i>This is for the current session · /settings makes it permanent</i>"
 
 func autoplayHandler(c *td.Client, m *td.Message) error {
 	if !adminMode(c, m) {
@@ -73,7 +73,7 @@ func autoplayCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error 
 	} else {
 		status = "off"
 	}
-	_ = cb.Answer(c, fmt.Sprintf("∞ autoplay %s", status), nil)
+	_ = cb.Answer(c, fmt.Sprintf("∞ Autoplay %s", status), nil)
 
 	return nil
 }
@@ -81,9 +81,9 @@ func autoplayCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error 
 func autoplayButton(state bool) *td.ReplyMarkupInlineKeyboard {
 	var text string
 	if state {
-		text = "✓ autoplay on"
+		text = "✓ Autoplay on"
 	} else {
-		text = "autoplay off"
+		text = "Autoplay off"
 	}
 
 	return &td.ReplyMarkupInlineKeyboard{

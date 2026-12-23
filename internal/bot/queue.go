@@ -41,7 +41,7 @@ func queueHandler(c *td.Client, m *td.Message) error {
 func queueView(chatID int64, page int) (string, *td.ReplyMarkupInlineKeyboard) {
 	queue := cache.ChatCache.GetQueue(chatID)
 	if len(queue) == 0 {
-		return "■  <b>nothing playing</b> · /play to start", utils.EndedButtons()
+		return "■  <b>Nothing playing</b> · /play to start", utils.EndedButtons()
 	}
 	waiting := len(queue) - 1
 	pages := max(1, (waiting+queuePage-1)/queuePage)
@@ -66,12 +66,12 @@ func queueCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		switch data {
 		case "queue_shuffle":
 			if n := cache.ChatCache.Shuffle(chatID); n > 1 {
-				note = fmt.Sprintf("⇄ shuffled %d songs", n)
+				note = fmt.Sprintf("⇄ Shuffled %d songs", n)
 			} else {
-				note = "not enough songs to shuffle"
+				note = "Not enough songs to shuffle"
 			}
 		case "queue_clear":
-			note = fmt.Sprintf("cleared %d songs", cache.ChatCache.ClearUpcoming(chatID))
+			note = fmt.Sprintf("Cleared %d songs", cache.ChatCache.ClearUpcoming(chatID))
 		case "queue_auto":
 			if cache.ChatCache.GetPlayingTrack(chatID) == nil {
 				note = ui.NoPlayback
@@ -79,9 +79,9 @@ func queueCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 			}
 			on := !cache.ChatCache.GetAutoplay(chatID)
 			cache.ChatCache.SetAutoplay(chatID, on)
-			note = "∞ autoplay off"
+			note = "∞ Autoplay off"
 			if on {
-				note = "∞ autoplay on · similar songs when the queue ends"
+				note = "∞ Autoplay on · Similar songs when the queue ends"
 			}
 		}
 		ui.RefreshPanel(c, chatID) // its "next" line may have changed
@@ -99,11 +99,11 @@ func shuffleHandler(c *td.Client, m *td.Message) error {
 	}
 	n := cache.ChatCache.Shuffle(m.ChatId)
 	if n < 2 {
-		_, _ = m.ReplyText(c, "not enough songs in the queue to shuffle", nil)
+		_, _ = m.ReplyText(c, "Not enough songs in the queue to shuffle", nil)
 		return nil
 	}
 	ui.RefreshPanel(c, m.ChatId)
-	_, err := messaging.Reply(c, m, fmt.Sprintf("⇄  <b>shuffled %d songs</b> · by %s", n, ui.Esc(firstName(c, m))), replyOpts)
+	_, err := messaging.Reply(c, m, fmt.Sprintf("⇄  <b>Shuffled %d songs</b> · by %s", n, ui.Esc(firstName(c, m))), replyOpts)
 	return err
 }
 
@@ -114,11 +114,11 @@ func clearHandler(c *td.Client, m *td.Message) error {
 	}
 	n := cache.ChatCache.ClearUpcoming(m.ChatId)
 	if n == 0 {
-		_, _ = m.ReplyText(c, "the queue is empty already", nil)
+		_, _ = m.ReplyText(c, "The queue is empty already", nil)
 		return nil
 	}
 	ui.RefreshPanel(c, m.ChatId)
-	_, err := messaging.Reply(c, m, fmt.Sprintf("<b>queue cleared</b> · %d songs gone, this one plays on\n<i>by %s</i>", n, ui.Esc(firstName(c, m))), replyOpts)
+	_, err := messaging.Reply(c, m, fmt.Sprintf("<b>Queue cleared</b> · %d songs gone, this one plays on\n<i>By %s</i>", n, ui.Esc(firstName(c, m))), replyOpts)
 	return err
 }
 
@@ -136,12 +136,12 @@ func moveHandler(c *td.Client, m *td.Message) error {
 		to, _ = strconv.Atoi(args[1])
 	}
 	if from == 0 {
-		_, _ = m.ReplyText(c, "<b>move a song in the queue</b>\n<code>/move 5</code> · #5 plays next\n<code>/move 5 2</code> · #5 becomes #2", replyOpts)
+		_, _ = m.ReplyText(c, "<b>Move a song in the queue</b>\n<code>/move 5</code> · #5 plays next\n<code>/move 5 2</code> · #5 becomes #2", replyOpts)
 		return nil
 	}
 	track := cache.ChatCache.Move(m.ChatId, from, to)
 	if track == nil {
-		_, _ = m.ReplyText(c, "those numbers aren't in the /queue", nil)
+		_, _ = m.ReplyText(c, "Those numbers aren't in the /queue", nil)
 		return nil
 	}
 	ui.RefreshPanel(c, m.ChatId)
@@ -156,11 +156,11 @@ func jumpHandler(c *td.Client, m *td.Message) error {
 	}
 	n, _ := strconv.Atoi(strings.TrimSpace(Args(m)))
 	if n < 1 {
-		_, _ = m.ReplyText(c, "<code>/jump 3</code> · play #3 of the /queue right now", replyOpts)
+		_, _ = m.ReplyText(c, "<code>/jump 3</code> · Play #3 of the /queue right now", replyOpts)
 		return nil
 	}
 	if cache.ChatCache.Move(m.ChatId, n, 1) == nil {
-		_, _ = m.ReplyText(c, "that number isn't in the /queue", nil)
+		_, _ = m.ReplyText(c, "That number isn't in the /queue", nil)
 		return nil
 	}
 	return calls.Calls.Skip(c, m.ChatId, messaging.SilentCommand(m))

@@ -212,12 +212,12 @@ def home(v):
     put(d,rot(sticker(cut(['cassette','cassette2','cassette'][v],285,seed=5,con=1.5,mid=.42),7),[-13,10,-9][v]),1640,915,.75)
     put(d,rot(tape(190,52,4),32),1530,110,.3)
     title(d,['mogger','music'],128,430,112,[12,31,47][v])
-    put(d,rot(label('for your voice chat',9+v,31),-2.5),345,745,.5)
+    put(d,rot(label('For your voice chat',9+v,31),-2.5),345,745,.5)
     d.alpha_composite(wave(360,96,3+v,BONE+(235,)),(136,232))
     put(d,scribble('star',56,BONE,3+v,6),730,250,0);put(d,scribble('star',34,RED,5+v,6),812,330,0);put(d,scribble('star',40,BONE,9,5),150,905,0)
-    put(d,scribble('zig',105,RED,2,8),330,850,0);put(d,rot(mini(['side a / 3:14 am','side b / 1:07 am','no skips / all night'][v],4),0),360,925,0)
+    put(d,scribble('zig',105,RED,2,8),330,850,0);put(d,rot(mini(['Side A / 3:14 am','Side B / 1:07 am','No skips / All night'][v],4),0),360,925,0)
     finish(d,seed,f'out/home{v}.jpg',(1280,720))
-NOTE={'commands':'say it, i play it','first setup':'4 steps / 1 minute','my playlists':'your tapes','play music':'name it. hear it.','controls':'hands on the mix','player':'every button','sound':'bass / slowed / 8d','queue + charts':'who is next?','playlists':'record. rewind. repeat.','group settings':'your gc, your rules','bot owner':'backstage only'}
+NOTE={'commands':'Say it, i play it','first setup':'4 steps / 1 minute','my playlists':'Your tapes','play music':'Name it. Hear it.','controls':'Hands on the mix','player':'Every button','sound':'Bass / Slowed / 8D','queue + charts':'Who is next?','playlists':'Record. Rewind. Repeat.','group settings':'Your gc, your rules','bot owner':'Backstage only'}
 def page(t):
     k=list(NOTE).index(t);seed=40+k*3;H=900;cx,cy=1370,450;d=base(H,seed,cx,cy,330)
     A=lambda n,h,x=cx,y=cy,r=0,px=9,**q:put(d,rot(sticker(cut(n,h,seed=seed,**{'con':1.6,'mid':.42,**q}),px),r),x,y,.7,off=(14,18),bl=14)
@@ -242,7 +242,7 @@ def page(t):
     if t=='queue + charts':lines=['queue +','charts']
     y=430 if len(lines)==1 else 370;title(d,lines,128,y,108,seed+[0,0,2,0,0,0,0,0,0,0,0][k])
     ly=y+(len(lines)-1)*147+142;p=rot(label(NOTE[t],seed,29),[-2,2][k%2]);put(d,p,122+p.width/2,ly,.5)
-    put(d,mini('mogger music',seed,28),250,y-140,0);put(d,scribble('star',30,RED,seed,6),410,y-142,0)
+    put(d,mini('Mogger Music',seed,28),250,y-140,0);put(d,scribble('star',30,RED,seed,6),410,y-142,0)
     put(d,scribble('star',50,BONE,seed+1,6),830,170,0);put(d,scribble(['zig','x','arrow'][k%3],[95,34,60][k%3],RED,seed,8),720,ly+40,0)
     finish(d,seed,'out/'+t.replace(' + ','-').replace(' ','-')+'.jpg',(1280,600))
 def lambda_(x): home(int(x)) if x.isdigit() else page(x)

@@ -41,142 +41,142 @@ type helpPage struct {
 
 var helpPages = map[string]helpPage{
 	"help_user": {
-		title: "play music",
+		title: "Play music",
 		sections: []helpSection{
-			{"start here", []helpRow{
-				{"/play song", "name, link or a reply"},
-				{"/search song", "pick from five matches"},
-				{"/vplay song", "with video"},
-				{"/again", "the last song once more"},
+			{"Start here", []helpRow{
+				{"/play song", "Name, link or a reply"},
+				{"/search song", "Pick from five matches"},
+				{"/vplay song", "With video"},
+				{"/again", "The last song once more"},
 			}},
-			{"more", []helpRow{
-				{"/mix song", "a whole mix like this one"},
-				{"/lyrics", "words of the current song"},
-				{"/np", "brings the player back down"},
-				{"/history", "the last ten songs"},
-				{"/top", "your group's chart"},
-				{"/splay song", "plays without a message"},
+			{"More", []helpRow{
+				{"/mix song", "A whole mix like this one"},
+				{"/lyrics", "Words of the current song"},
+				{"/np", "Brings the player back down"},
+				{"/history", "The last ten songs"},
+				{"/top", "Your group's chart"},
+				{"/splay song", "Plays without a message"},
 			}},
 		},
 	},
 	"help_admin": {
-		title: "controls",
-		intro: "for admins and people they trust with /auth",
+		title: "Controls",
+		intro: "For admins and people they trust with /auth",
 		sections: []helpSection{
-			{"playback", []helpRow{
-				{"/pause /resume", "hold it, carry on"},
-				{"/skip", "next song"},
-				{"/stop", "end the session"},
+			{"Playback", []helpRow{
+				{"/pause /resume", "Hold it, carry on"},
+				{"/skip", "Next song"},
+				{"/stop", "End the session"},
 				{"/seek 30", "30 seconds ahead"},
-				{"/replay", "start the song over"},
-				{"/loop 3", "repeat it 3 times"},
-				{"/mute /unmute", "keep running, silently"},
-				{"/fplay song", "play it right now"},
+				{"/replay", "Start the song over"},
+				{"/loop 3", "Repeat it 3 times"},
+				{"/mute /unmute", "Keep running, silently"},
+				{"/fplay song", "Play it right now"},
 			}},
-			{"people", []helpRow{
-				{"/auth /unauth", "reply: allow, disallow"},
-				{"/authlist", "who is allowed"},
-				{"/join", "bring the assistant in"},
-				{"/reload", "after promoting an admin"},
+			{"People", []helpRow{
+				{"/auth /unauth", "Reply: allow, disallow"},
+				{"/authlist", "Who is allowed"},
+				{"/join", "Bring the assistant in"},
+				{"/reload", "After promoting an admin"},
 			}},
 		},
 	},
 	"help_buttons": {
-		title: "player",
-		intro: "the buttons under every song",
+		title: "Player",
+		intro: "The buttons under every song",
 		sections: []helpSection{
-			{"on the player", []helpRow{
-				{"↺", "start over"},
+			{"On the player", []helpRow{
+				{"↺", "Start over"},
 				{"◂◂  ▸▸", "10 seconds back, ahead"},
-				{"❚❚  ▸", "pause, resume"},
-				{"▸▸|", "next song"},
-				{"↻ loop", "repeat this song"},
-				{"≡ queue", "what comes next"},
-				{"♪ sound", "effects, speed, volume"},
-				{"lyrics", "the line being sung now"},
-				{"+ save", "into your playlist"},
+				{"❚❚  ▸", "Pause, resume"},
+				{"▸▸|", "Next song"},
+				{"↻ Loop", "Repeat this song"},
+				{"≡ Queue", "What comes next"},
+				{"♪ Sound", "Effects, speed, volume"},
+				{"Lyrics", "The line being sung now"},
+				{"+ Save", "Into your playlist"},
 			}},
-			{"good to know", []helpRow{
-				{"time bar", "tap it for the time left"},
-				{"↺ play it again", "after the last song"},
+			{"Good to know", []helpRow{
+				{"Time bar", "Tap it for the time left"},
+				{"↺ Play it again", "After the last song"},
 			}},
 		},
 	},
 	"help_sound": {
-		title: "sound",
-		intro: "changes the voice chat live, for everyone",
+		title: "Sound",
+		intro: "Changes the voice chat live, for everyone",
 		sections: []helpSection{
-			{"effects", effectRows()},
-			{"speed and volume", []helpRow{
+			{"Effects", effectRows()},
+			{"Speed and volume", []helpRow{
 				{"/speed 1.25", "0.5x to 2x, same pitch"},
 				{"/volume 80", "10 to 200"},
-				{"/fx off", "back to the original"},
+				{"/fx off", "Back to the original"},
 			}},
 		},
 	},
 	"help_queue": {
-		title: "queue + charts",
+		title: "Queue + charts",
 		sections: []helpSection{
-			{"queue", []helpRow{
-				{"/queue", "the list, with waiting time"},
-				{"/shuffle", "mix up the order"},
+			{"Queue", []helpRow{
+				{"/queue", "The list, with waiting time"},
+				{"/shuffle", "Mix up the order"},
 				{"/move 5 1", "#5 becomes #1"},
-				{"/jump 3", "play #3 right now"},
-				{"/remove 2", "take #2 out"},
-				{"/clear", "empty it"},
-				{"/autoplay", "similar songs when it ends"},
+				{"/jump 3", "Play #3 right now"},
+				{"/remove 2", "Take #2 out"},
+				{"/clear", "Empty it"},
+				{"/autoplay", "Similar songs when it ends"},
 			}},
-			{"charts", []helpRow{
-				{"/top", "most played this week"},
-				{"/top day", "or /top month"},
-				{"/history", "tap a song to replay it"},
+			{"Charts", []helpRow{
+				{"/top", "Most played this week"},
+				{"/top day", "Or /top month"},
+				{"/history", "Tap a song to replay it"},
 			}},
 		},
 	},
 	"help_playlist": {
-		title: "playlists",
-		intro: "yours, in every group i'm in",
+		title: "Playlists",
+		intro: "Yours, in every group I'm in",
 		sections: []helpSection{
-			{"use", []helpRow{
-				{"+ save", "on the player, adds the song"},
-				{"/myplaylists", "all of yours, with ids"},
-				{"/play id", "plays the whole list"},
-				{"/playlistinfo id", "what's inside"},
+			{"Use", []helpRow{
+				{"+ Save", "On the player, adds the song"},
+				{"/myplaylists", "All of yours, with IDs"},
+				{"/play id", "Plays the whole list"},
+				{"/playlistinfo id", "What's inside"},
 			}},
-			{"edit", []helpRow{
-				{"/createplaylist name", "a new one"},
-				{"/addtoplaylist id link", "add a song"},
-				{"/removefromplaylist id 2", "take #2 out"},
-				{"/deleteplaylist id", "delete it"},
+			{"Edit", []helpRow{
+				{"/createplaylist name", "A new one"},
+				{"/addtoplaylist id link", "Add a song"},
+				{"/removefromplaylist id 2", "Take #2 out"},
+				{"/deleteplaylist id", "Delete it"},
 			}},
 		},
 	},
 	"help_owner": {
-		title: "group settings",
-		intro: "send /settings in your group",
+		title: "Group settings",
+		intro: "Send /settings in your group",
 		sections: []helpSection{
-			{"what you can change", []helpRow{
-				{"who can /play", "everyone or admins"},
-				{"who can control", "everyone or admins"},
-				{"vote skip", "3 members skip together"},
-				{"card style", "zine, vinyl, poster, cinema, mix"},
-				{"autoplay", "music never runs out"},
-				{"silent mode", "no player messages"},
-				{"delete commands", "keeps the chat clean"},
-				{"delete my posts", "after 2 to 7 minutes"},
+			{"What you can change", []helpRow{
+				{"Who can /play", "Everyone or admins"},
+				{"Who can control", "Everyone or admins"},
+				{"Vote skip", "3 members skip together"},
+				{"Card style", "Zine, vinyl, poster, cinema, mix"},
+				{"Autoplay", "Music never runs out"},
+				{"Silent mode", "No player messages"},
+				{"Delete commands", "Keeps the chat clean"},
+				{"Delete my posts", "After 2 to 7 minutes"},
 			}},
 		},
 	},
 	"help_devs": {
-		title: "bot owner",
+		title: "Bot owner",
 		sections: []helpSection{
-			{"only for you", []helpRow{
-				{"/stats", "bot, server, database"},
-				{"/av", "every active voice chat"},
-				{"/broadcast", "reply to a message to send it"},
-				{"/logger on", "song log in the log channel"},
-				{"/clearass", "resets every assistant"},
-				{"/leaveall", "leaves every group call"},
+			{"Only for you", []helpRow{
+				{"/stats", "Bot, server, database"},
+				{"/av", "Every active voice chat"},
+				{"/broadcast", "Reply to a message to send it"},
+				{"/logger on", "Song log in the log channel"},
+				{"/clearass", "Resets every assistant"},
+				{"/leaveall", "Leaves every group call"},
 			}},
 		},
 	},
@@ -209,10 +209,10 @@ func (p helpPage) html() string {
 	return b.String()
 }
 
-const commandsText = "<b>what do you want to do?</b>\n<i>tap a page, or type / in your group to see the list</i>"
+const commandsText = "<b>What do you want to do?</b>\n<i>Tap a page, or type / in your group to see the list</i>"
 
-const setupText = "<blockquote><b>1</b>  add me to your group\n<b>2</b>  make me admin\n<b>3</b>  start a voice chat\n<b>4</b>  send <code>/play song name</code></blockquote>\n" +
-	"<i>i bring my own assistant into the call, that's the account you hear</i>"
+const setupText = "<blockquote><b>1</b>  Add me to your group\n<b>2</b>  Make me admin\n<b>3</b>  Start a voice chat\n<b>4</b>  Send <code>/play song name</code></blockquote>\n" +
+	"<i>I bring my own assistant into the call, that's the account you hear</i>"
 
 // screen is one page of the bot's menu: a picture (the /start banner when title is
 // empty), a caption and buttons.
@@ -227,11 +227,11 @@ func menuScreen(data, name, botName, username string, userID int64) *screen {
 	case "help_back":
 		return &screen{"", welcomeText(name, botName), utils.HomeKeyboard(username)}
 	case "help_all":
-		return &screen{"commands", commandsText, utils.HelpMenuKeyboard(slices.Contains(config.DEVS, userID))}
+		return &screen{"Commands", commandsText, utils.HelpMenuKeyboard(slices.Contains(config.DEVS, userID))}
 	case "help_setup":
-		return &screen{"first setup", setupText, utils.SetupKeyboard(username)}
+		return &screen{"First setup", setupText, utils.SetupKeyboard(username)}
 	case "help_mine":
-		return &screen{"my playlists", playlistsText(userID), utils.BackHelpMenuKeyboard()}
+		return &screen{"My playlists", playlistsText(userID), utils.BackHelpMenuKeyboard()}
 	}
 	if page, ok := helpPages[data]; ok {
 		return &screen{page.title, page.html(), utils.BackHelpMenuKeyboard()}
@@ -303,7 +303,7 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	me := c.Me()
 	s := menuScreen(cb.DataString(), name, me.FirstName, me.Usernames.EditableUsername, cb.SenderUserId)
 	if s == nil {
-		_ = cb.Answer(c, "that page doesn't exist anymore, open /help again", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, "That page doesn't exist anymore, open /help again", &td.CallbackAnswerOpts{ShowAlert: true})
 		return nil
 	}
 	_ = cb.Answer(c, "", nil)

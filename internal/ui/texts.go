@@ -3,7 +3,7 @@
  * Part of Mogger Music, a modified TgMusicBot. Licensed under GNU GPL v3.
  *
  * Every player message the group sees is built here so the bot speaks in one voice:
- * short, lowercase, a little extra.
+ * short, clear, every line and label starting with a capital.
  */
 
 package ui
@@ -38,10 +38,10 @@ func Short(s string, n int) string {
 	return strings.TrimSpace(string(r[:k])) + "…"
 }
 
-// Dur is a track length: 4:28, 1:02:05, or "live".
+// Dur is a track length: 4:28, 1:02:05, or "Live".
 func Dur(sec int32) string {
 	if sec <= 0 {
-		return "live"
+		return "Live"
 	}
 	return thumb.FormatDuration(sec)
 }
@@ -61,9 +61,9 @@ func Bar(played, total int32, cells int) string {
 func trackLink(t *utils.PlayerCache) string {
 	name := Esc(Short(TrackName(t), 70))
 	if t.URL == "" || !strings.HasPrefix(t.URL, "http") {
-		return "<b>" + name + "</b>"
+		return name
 	}
-	return fmt.Sprintf("<b><a href=\"%s\">%s</a></b>", Esc(t.URL), name)
+	return fmt.Sprintf("<a href=\"%s\">%s</a>", Esc(t.URL), name)
 }
 
 // Status lines for the player card.
@@ -79,15 +79,41 @@ const (
 func statusLine(status string) string {
 	switch status {
 	case Paused:
-		return "❚❚  <b>paused</b>"
+		return "❚❚  <b>Paused</b>"
 	case Muted:
-		return "○  <b>muted</b> · still running, silently"
+		return "○  <b>Muted</b> · Still running, silently"
 	case Resumed:
-		return "▸  <b>back on</b>"
+		return "▸  <b>Back on</b>"
 	case Unmuted:
-		return "●  <b>unmuted</b>"
+		return "●  <b>Unmuted</b>"
 	}
 	return ""
+}
+
+// label is one line of a caption: Title: Dooriyan. value is HTML.
+func label(name, value string) string { return "<b>" + name + ":</b> " + value }
+
+// about is the block every song message shares: what it is, how long, who wanted it.
+func about(t *utils.PlayerCache) string {
+	lines := []string{label("Title", trackLink(t))}
+	if artist := strings.TrimSuffix(t.Channel, " - Topic"); artist != "" {
+		name := "Artist"
+		if t.Platform == utils.YouTube && artist == t.Channel {
+			name = "Channel"
+		}
+		lines = append(lines, label(name, Esc(Short(artist, 60))))
+	}
+	length := Dur(t.Duration)
+	if t.Duration > 0 && t.Duration < 3600 {
+		length += " min"
+	}
+	lines = append(lines, "", label("Duration", length))
+	if t.User == utils.AutoPlay {
+		lines = append(lines, label("Picked by", "Autoplay"))
+	} else if t.User != "" {
+		lines = append(lines, label("Requested by", Esc(Short(t.User, 40))))
+	}
+	return strings.Join(lines, "\n")
 }
 
 // StateLine confirms a playback command: ❚❚ paused · by Hinata.
@@ -95,57 +121,48 @@ func StateLine(status, by string) string {
 	return statusLine(status) + " · by " + Esc(Short(by, 40))
 }
 
-// NowPlaying is the caption under the player card. The picture already shows length and
-// views, so the caption is for what it can't: the link, who asked, the sound, what's next.
+// NowPlaying is the caption under the player card: the state, the song with a label for
+// every fact, and a box with what else matters right now (next song, sound, loop).
 // by names who changed the state.
 func NowPlaying(chatID int64, t *utils.PlayerCache, status, by string) string {
-	var b strings.Builder
-	if line := statusLine(status); line != "" {
-		b.WriteString(line)
-		if by != "" {
-			b.WriteString(" · by " + Esc(Short(by, 40)))
+	head := statusLine(status)
+	if head == "" {
+		head = "▸  <b><u>Now playing</u></b>"
+		if t.IsVideo {
+			head = "▸  <b><u>Now streaming</u></b>"
 		}
-		b.WriteString("\n\n")
+	} else if by != "" {
+		head += " · by " + Esc(Short(by, 40))
 	}
-	b.WriteString(trackLink(t))
-	if artist := strings.TrimSuffix(t.Channel, " - Topic"); artist != "" {
-		b.WriteString("\n" + Esc(Short(artist, 60)))
-	}
+	text := head + "\n\n" + about(t)
 	var rows []string
-	add := func(name, value string) { rows = append(rows, name+"  <b>"+value+"</b>") }
-	if t.User == utils.AutoPlay {
-		rows = append(rows, "∞ picked by autoplay")
-	} else if t.User != "" {
-		add("asked by", Esc(Short(t.User, 40)))
+	if next := cache.ChatCache.GetUpcomingTrack(chatID); next != nil && next != t {
+		rows = append(rows, label("Up next", Esc(Short(TrackName(next), 46))))
 	}
-	if label := fx.Get(chatID).Label(); label != "" {
-		add("sound", Esc(label))
+	if sound := fx.Get(chatID).Label(); sound != "" {
+		rows = append(rows, label("Sound", Esc(sound)))
 	}
 	if t.Loop > 0 {
-		add("loop", fmt.Sprintf("%d more", t.Loop))
-	}
-	if next := cache.ChatCache.GetUpcomingTrack(chatID); next != nil && next != t {
-		add("next", Esc(Short(TrackName(next), 46)))
+		rows = append(rows, label("Loop", fmt.Sprintf("%d more", t.Loop)))
 	}
 	if len(rows) > 0 {
-		b.WriteString("\n\n<blockquote>" + strings.Join(rows, "\n") + "</blockquote>")
+		text += "\n<blockquote>" + strings.Join(rows, "\n") + "</blockquote>"
 	}
-	return b.String()
+	return text
 }
 
 // Queued is shown when a track joins the queue instead of playing right away;
 // position is its place among the waiting tracks (1 = next), wait the seconds until then.
 func Queued(t *utils.PlayerCache, position int, wait int32) string {
-	line := fmt.Sprintf("#%d in line", position)
+	place := fmt.Sprintf("#%d in line", position)
 	if position <= 1 {
-		line = "up next"
+		place = "Up next"
 	}
-	when := ""
+	text := "+  <b><u>Added to queue</u></b> · " + place + "\n\n" + about(t)
 	if wait > 0 {
-		when = " · plays in ~" + About(wait)
+		text += "\n" + label("Plays in", "~"+About(wait))
 	}
-	return fmt.Sprintf("+  <b>queued</b> · %s\n\n<blockquote>%s\n<code>%s</code> · %s</blockquote>\n<i>asked by %s%s</i>",
-		line, trackLink(t), Dur(t.Duration), Esc(Short(orElse(t.Channel, t.Platform), 40)), Esc(Short(t.User, 40)), when)
+	return text
 }
 
 func orElse(a, b string) string {
@@ -172,30 +189,30 @@ func About(sec int32) string {
 
 // Downloading is the progress text while a track is fetched.
 func Downloading(name string) string {
-	return fmt.Sprintf("♪  <b>loading</b> · <i>%s</i>", Esc(Short(utils.CleanTitle(name), 70)))
+	return fmt.Sprintf("♪  <b>Loading</b> · <i>%s</i>", Esc(Short(utils.CleanTitle(name), 70)))
 }
 
 // Searching is the first reply to /play.
 func Searching(video bool) string {
 	if video {
-		return "♪  <b>finding that video</b>…"
+		return "♪  <b>Finding that video</b>…"
 	}
-	return "♪  <b>searching</b>…"
+	return "♪  <b>Searching</b>…"
 }
 
 // Stopped is shown when someone ends the session.
 func Stopped(by string, s *cache.Session) string {
-	return fmt.Sprintf("■  <b>session ended</b> · by %s%s", Esc(Short(by, 40)), recap(s))
+	return fmt.Sprintf("■  <b>Session ended</b> · by %s%s", Esc(Short(by, 40)), recap(s))
 }
 
 // QueueDone is shown when the last track ends.
 func QueueDone(s *cache.Session) string {
-	return "■  <b>that was the last one</b>" + recap(s) + "\n<i>/play to keep it going · /autoplay for endless</i>"
+	return "■  <b>That was the last one</b>" + recap(s) + "\n<i>/play to keep it going · /autoplay for endless</i>"
 }
 
 // VoiceChatEnded is shown when the voice chat itself is closed.
 func VoiceChatEnded(s *cache.Session) string {
-	return "■  <b>voice chat ended</b>" + recap(s)
+	return "■  <b>Voice chat ended</b>" + recap(s)
 }
 
 // recap sums up a session: 12 songs · 48 min · mostly Hinata's picks.
@@ -205,21 +222,21 @@ func recap(s *cache.Session) string {
 	}
 	line := fmt.Sprintf("%d songs · %s", s.Songs, About(int32(time.Since(s.Started).Seconds())))
 	if who, n := s.TopRequester(); who != "" {
-		line += fmt.Sprintf("\nmost picks  <b>%s</b> · %d", Esc(Short(who, 30)), n)
+		line += fmt.Sprintf("\nMost picks  <b>%s</b> · %d", Esc(Short(who, 30)), n)
 	}
 	return "\n\n<blockquote>" + line + "</blockquote>"
 }
 
 // NoPlayback is the answer when nothing is playing.
-const NoPlayback = "nothing's playing rn · try /play"
+const NoPlayback = "Nothing's playing rn · Try /play"
 
 // QueuePopup is the short "up next" list shown in a popup (Telegram allows 200 chars).
 func QueuePopup(queue []*utils.PlayerCache) string {
 	if len(queue) <= 1 {
-		return "queue's empty after this one · /play to add more"
+		return "Queue's empty after this one · /play to add more"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "up next (%d)\n", len(queue)-1)
+	fmt.Fprintf(&b, "Up next (%d)\n", len(queue)-1)
 	for i, t := range queue[1:] {
 		line := fmt.Sprintf("%d. %s\n", i+1, Short(TrackName(t), 34))
 		if b.Len()+len(line) > 185 {

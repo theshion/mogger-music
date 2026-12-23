@@ -24,7 +24,7 @@ func (c *TelegramCalls) handleAutoplay(bot *td.Client, chatID int64, lastTrack s
 	defer cancel()
 	tracks, err := downloader.GetRecommendations(ctx, lastTrack, int(config.AutoPlayLimit))
 	if err != nil {
-		_, _ = bot.SendMessage(chatID, "∞ <b>autoplay came up empty</b> · drop something with /play", &td.SendMessageOpts{ParseMode: "HTML"})
+		_, _ = bot.SendMessage(chatID, "∞ <b>Autoplay came up empty</b> · Drop something with /play", &td.SendMessageOpts{ParseMode: "HTML"})
 		return c.handleNoSong(bot, chatID, true)
 	}
 	if len(tracks) == 0 {

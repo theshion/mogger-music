@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -45,7 +46,7 @@ func TestNowPlaying(t *testing.T) {
 	now.Loop = 2
 	got := NowPlaying(chat, now, Paused, "Rahul")
 	balanced(t, got)
-	for _, want := range []string{"Tom &amp; Jerry", "a=1&amp;b=2", "Hinata &lt;3", "<b>paused</b> · by Rahul", "Sony Music", "2 more", "slowed", "Next &lt;one&gt;"} {
+	for _, want := range []string{"Tom &amp; Jerry", "a=1&amp;b=2", "Hinata &lt;3", "<b>Paused</b> · by Rahul", "Sony Music", "<b>Loop:</b> 2 more", "<b>Sound:</b> Slowed", "<b>Up next:</b> Next &lt;one&gt;", "<b>Duration:</b> 4:28 min", "<b>Requested by:</b> Hinata"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
@@ -53,13 +54,38 @@ func TestNowPlaying(t *testing.T) {
 	balanced(t, NowPlaying(-778, track("x"), Playing, ""))
 }
 
+// Every line people read starts with a capital letter.
+func TestCapitals(t *testing.T) {
+	const chat = -780
+	a, b := track("One"), track("Two")
+	b.User, b.IsVideo, b.Platform = utils.AutoPlay, true, utils.YouTube
+	cache.ChatCache.AddSong(chat, a)
+	cache.ChatCache.AddSong(chat, b)
+	defer cache.ChatCache.ClearChat(chat)
+	s := &cache.Session{Started: time.Now().Add(-time.Hour), Songs: 12, By: map[string]int{"X": 7}}
+	q := []*utils.PlayerCache{a, b}
+	for _, text := range []string{
+		NowPlaying(chat, a, Playing, ""), NowPlaying(chat, b, Playing, ""), NowPlaying(chat, a, Muted, "X"), Queued(b, 1, 0), Queued(a, 3, 90),
+		QueueText(q, 9, 0, 1, 500), QueueText(q[:1], 9, 0, 0, 0), QueuePopup(q), QueuePopup(q[:1]), TimePopup(chat), NoPlayback, Downloading("X"), Searching(true), Searching(false),
+		Stopped("X", s), QueueDone(s), VoiceChatEnded(s), StateLine(Resumed, "X"), StateLine(Unmuted, "X"), PickList("Results", []utils.GetUrlTrack{{Title: "A", Channel: "C"}}), LyricsText("T", "A", "L"),
+	} {
+		balanced(t, text)
+		for _, line := range strings.Split(regexp.MustCompile(`<[^>]+>`).ReplaceAllString(text, ""), "\n") {
+			line = strings.TrimLeft(line, " ✓✕■▸◂❚○●♪≡∞⇄↻↺+")
+			if r, _ := utf8.DecodeRuneInString(line); unicode.IsLower(r) {
+				t.Errorf("small letter: %q", line)
+			}
+		}
+	}
+}
+
 func TestQueued(t *testing.T) {
-	if got := Queued(track("a"), 1, 0); !strings.Contains(got, "up next") || strings.Contains(got, "plays in") {
+	if got := Queued(track("a"), 1, 0); !strings.Contains(got, "Up next") || strings.Contains(got, "Plays in") {
 		t.Errorf("position 1: %s", got)
 	}
 	got := Queued(track("a <b"), 4, 500)
 	balanced(t, got)
-	if !strings.Contains(got, "#4 in line") || !strings.Contains(got, "plays in ~8 min") {
+	if !strings.Contains(got, "#4 in line") || !strings.Contains(got, "<b>Plays in:</b> ~8 min") {
 		t.Errorf("position 4: %s", got)
 	}
 }
@@ -78,9 +104,9 @@ func TestLists(t *testing.T) {
 		}
 	}
 	balanced(t, QueueText(q[:1], 0, 0, 0, 0))
-	pick := PickList("results for <x>", []utils.GetUrlTrack{{Title: "A & B (Official Video)", Channel: "C - Topic", Duration: 61}, {Title: "live", Platform: "youtube"}})
+	pick := PickList("Results for <x>", []utils.GetUrlTrack{{Title: "A & B (Official Video)", Channel: "C - Topic", Duration: 61}, {Title: "live", Platform: "youtube"}})
 	balanced(t, pick)
-	if !strings.Contains(pick, "A &amp; B (Official Video)\n") || !strings.Contains(pick, "<i>C</i>") || !strings.Contains(pick, "live</code>") {
+	if !strings.Contains(pick, "A &amp; B (Official Video)\n") || !strings.Contains(pick, "<i>C</i>") || !strings.Contains(pick, "Live</code>") {
 		t.Errorf("pick list:\n%s", pick)
 	}
 	words := LyricsText("T", "A", strings.Repeat("a line & more\n", 900))
@@ -105,7 +131,7 @@ func TestTimePopup(t *testing.T) {
 	cache.ChatCache.AddSong(chat, track("Two"))
 	fx.Set(chat, fx.Settings{Speed: 2})
 	got := TimePopup(chat)
-	if !strings.Contains(got, "1:08 of 4:28 · 1:40 left") || !strings.Contains(got, "next: Two") || utf8.RuneCountInString(got) > 200 {
+	if !strings.Contains(got, "1:08 of 4:28 · 1:40 left") || !strings.Contains(got, "Next: Two") || utf8.RuneCountInString(got) > 200 {
 		t.Errorf("popup:\n%s", got)
 	}
 }
@@ -133,7 +159,7 @@ func TestShortAndBar(t *testing.T) {
 	if got := Bar(0, 0, 4); got != "▱▱▱▱" {
 		t.Errorf("Bar live = %q", got)
 	}
-	if got := prettyFileName("voice_note_final_v2.ogg"); got != "voice note final v2" {
+	if got := prettyFileName("voice_note_final_v2.ogg"); got != "Voice note final v2" {
 		t.Errorf("prettyFileName = %q", got)
 	}
 }

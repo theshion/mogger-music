@@ -48,7 +48,7 @@ func searchHandler(c *td.Client, m *td.Message) error {
 	}
 	query := Args(m)
 	if query == "" {
-		_, _ = m.ReplyText(c, "<code>/search song name</code> · i show the best matches, you pick", replyOpts)
+		_, _ = m.ReplyText(c, "<code>/search song name</code> · I show the best matches, you pick", replyOpts)
 		return nil
 	}
 	reply, err := m.ReplyText(c, ui.Searching(false), replyOpts)
@@ -58,7 +58,7 @@ func searchHandler(c *td.Client, m *td.Message) error {
 	found, err := downloader.NewDlWrapper(query).Search()
 	if err != nil {
 		c.Logger.Warn("search failed", "error", err)
-		_, _ = reply.EditText(c, "search isn't working rn, try again in a bit", nil)
+		_, _ = reply.EditText(c, "Search isn't working rn, try again in a bit", nil)
 		return nil
 	}
 	var tracks []utils.GetUrlTrack
@@ -68,10 +68,10 @@ func searchHandler(c *td.Client, m *td.Message) error {
 		}
 	}
 	if len(tracks) == 0 {
-		_, _ = reply.EditText(c, "<b>no results</b> · try different words or add the artist", &td.EditMessageTextOpts{ParseMode: "HTML"})
+		_, _ = reply.EditText(c, "<b>No results</b> · Try different words or add the artist", &td.EditMessageTextOpts{ParseMode: "HTML"})
 		return nil
 	}
-	_, err = reply.EditText(c, ui.PickList("results for "+ui.Short(query, 40), tracks), &td.EditMessageTextOpts{
+	_, err = reply.EditText(c, ui.PickList("Results for "+ui.Short(query, 40), tracks), &td.EditMessageTextOpts{
 		ParseMode: "HTML", DisableWebPagePreview: true, ReplyMarkup: utils.PickButtons(rememberPicks(tracks), len(tracks)),
 	})
 	return err
@@ -85,7 +85,7 @@ func historyHandler(c *td.Client, m *td.Message) error {
 	plays, err := db.Instance.RecentPlays(m.ChatId, 10)
 	if err != nil {
 		c.Logger.Warn("history failed", "error", err)
-		_, _ = m.ReplyText(c, "couldn't load the history rn", nil)
+		_, _ = m.ReplyText(c, "Couldn't load the history rn", nil)
 		return nil
 	}
 	var tracks []utils.GetUrlTrack
@@ -97,10 +97,10 @@ func historyHandler(c *td.Client, m *td.Message) error {
 			Duration: p.Duration, Channel: p.Artist, Platform: p.Platform})
 	}
 	if len(tracks) == 0 {
-		_, _ = m.ReplyText(c, "nothing played here yet · /play the first one", nil)
+		_, _ = m.ReplyText(c, "Nothing played here yet · /play the first one", nil)
 		return nil
 	}
-	_, err = m.ReplyText(c, ui.PickList("played here lately", tracks), &td.SendMessageOpts{
+	_, err = m.ReplyText(c, ui.PickList("Played here lately", tracks), &td.SendMessageOpts{
 		ParseMode: "HTML", DisableWebPagePreview: true, ReplyMarkup: utils.PickButtons(rememberPicks(tracks), len(tracks)),
 	})
 	return err
@@ -118,19 +118,19 @@ func pickCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	tracks, ok := picks.Get(parts[1])
 	i, err := strconv.Atoi(parts[2])
 	if !ok || err != nil || i < 0 || i >= len(tracks) {
-		_ = cb.Answer(c, "this list is too old, search again", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, "This list is too old, search again", &td.CallbackAnswerOpts{ShowAlert: true})
 		return nil
 	}
 	song, chatID := tracks[i], cb.ChatId
 	if cache.ChatCache.GetTrackIfExists(chatID, song.Id) != nil {
-		_ = cb.Answer(c, "that one's already playing or queued", nil)
+		_ = cb.Answer(c, "That one's already playing or queued", nil)
 		return nil
 	}
 	if cache.ChatCache.GetQueueLength(chatID) > maxQueue {
-		_ = cb.Answer(c, "the queue is full", nil)
+		_ = cb.Answer(c, "The queue is full", nil)
 		return nil
 	}
-	who := requester{id: cb.SenderUserId, name: "someone"}
+	who := requester{id: cb.SenderUserId, name: "Someone"}
 	if user, err := c.GetUser(cb.SenderUserId); err == nil {
 		who.name = user.FirstName
 	}
@@ -149,9 +149,9 @@ var periods = map[string]struct {
 	name string
 	back time.Duration
 }{
-	"day":   {"the last 24 hours", 24 * time.Hour},
-	"week":  {"this week", 7 * 24 * time.Hour},
-	"month": {"this month", 30 * 24 * time.Hour},
+	"day":   {"The last 24 hours", 24 * time.Hour},
+	"week":  {"This week", 7 * 24 * time.Hour},
+	"month": {"This month", 30 * 24 * time.Hour},
 }
 
 // topHandler is /top [day|week|month].
@@ -200,10 +200,10 @@ func chart(c *td.Client, chatID int64, period string) (string, error) {
 	top, err := db.Instance.TopPlays(chatID, time.Now().Add(-p.back), 5, 3)
 	if err != nil {
 		c.Logger.Warn("chart failed", "error", err)
-		return "", errors.New("couldn't load the chart rn, try again")
+		return "", errors.New("Couldn't load the chart rn, try again")
 	}
 	if top.Plays == 0 {
-		return "", fmt.Errorf("no songs in %s yet · /play something", p.name)
+		return "", fmt.Errorf("No songs in %s yet · /play something", strings.ToLower(p.name))
 	}
 	data := thumb.Chart{Period: p.name, Plays: top.Plays, Minutes: int(top.Seconds / 60)}
 	if chat, err := c.GetChat(chatID); err == nil {
@@ -262,14 +262,14 @@ func lyricsPopup(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 	l, err := lyricsOf(track)
 	switch {
 	case errors.Is(err, lyrics.ErrNotFound):
-		_ = cb.Answer(c, "no lyrics for this one · try /lyrics song name", alert)
+		_ = cb.Answer(c, "No lyrics for this one · Try /lyrics song name", alert)
 	case err != nil:
 		c.Logger.Warn("lyrics failed", "error", err)
-		_ = cb.Answer(c, "couldn't reach the lyrics rn, try again", alert)
+		_ = cb.Answer(c, "Couldn't reach the lyrics rn, try again", alert)
 	default:
 		text := l.Around(float64(ui.Played(cb.ChatId)), 190)
 		if text == "" {
-			text = "no live lines for this one · /lyrics shows the full text"
+			text = "No live lines for this one · /lyrics shows the full text"
 		}
 		_ = cb.Answer(c, text, alert)
 	}
@@ -282,10 +282,10 @@ func lyricsHandler(c *td.Client, m *td.Message) error {
 	query := Args(m)
 	track := cache.ChatCache.GetPlayingTrack(m.ChatId)
 	if query == "" && track == nil {
-		_, _ = m.ReplyText(c, "<code>/lyrics song name</code> · or just /lyrics while a song plays", replyOpts)
+		_, _ = m.ReplyText(c, "<code>/lyrics song name</code> · Or just /lyrics while a song plays", replyOpts)
 		return nil
 	}
-	reply, err := m.ReplyText(c, "♪  <b>looking for the lyrics</b>…", replyOpts)
+	reply, err := m.ReplyText(c, "♪  <b>Looking for the lyrics</b>…", replyOpts)
 	if err != nil {
 		return nil
 	}
@@ -296,10 +296,10 @@ func lyricsHandler(c *td.Client, m *td.Message) error {
 		l, err = findLyrics("q:"+strings.ToLower(query), query, "", 0)
 	}
 	if err != nil {
-		text := "<b>no lyrics found</b> · add the artist: <code>/lyrics song artist</code>"
+		text := "<b>No lyrics found</b> · Add the artist: <code>/lyrics song artist</code>"
 		if !errors.Is(err, lyrics.ErrNotFound) {
 			c.Logger.Warn("lyrics failed", "error", err)
-			text = "couldn't reach the lyrics rn, try again in a bit"
+			text = "Couldn't reach the lyrics rn, try again in a bit"
 		}
 		_, _ = reply.EditText(c, text, &td.EditMessageTextOpts{ParseMode: "HTML"})
 		return nil

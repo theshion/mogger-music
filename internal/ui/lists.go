@@ -16,7 +16,7 @@ import (
 func QueueText(queue []*utils.PlayerCache, played int32, start, end int, left int32) string {
 	now := queue[0]
 	var b strings.Builder
-	fmt.Fprintf(&b, "♪  <b>playing now</b>\n<blockquote>%s\n<code>%s</code>\nasked by %s", trackLink(now), ProgressText(played, now.Duration), Esc(Short(now.User, 40)))
+	fmt.Fprintf(&b, "♪  <b>Playing now</b>\n<blockquote><b>%s</b>\n<code>%s</code>\nRequested by %s", trackLink(now), ProgressText(played, now.Duration), Esc(Short(now.User, 40)))
 	if now.Loop > 0 {
 		fmt.Fprintf(&b, " · ↻ %d more", now.Loop)
 	}
@@ -24,16 +24,16 @@ func QueueText(queue []*utils.PlayerCache, played int32, start, end int, left in
 
 	waiting := len(queue) - 1
 	if waiting == 0 {
-		b.WriteString("≡  <b>nothing waiting</b>\n<i>/play adds a song, autoplay finds similar ones</i>")
+		b.WriteString("≡  <b>Nothing waiting</b>\n<i>/play adds a song, autoplay finds similar ones</i>")
 		return b.String()
 	}
 	songs := "songs"
 	if waiting == 1 {
 		songs = "song"
 	}
-	fmt.Fprintf(&b, "≡  <b>up next</b> · %d %s", waiting, songs)
+	fmt.Fprintf(&b, "≡  <b>Up next</b> · %d %s", waiting, songs)
 	if left > 0 {
-		b.WriteString(" · all done in " + About(left))
+		b.WriteString(" · All done in " + About(left))
 	}
 	b.WriteString("\n<blockquote>")
 	for i := start; i < end && i+1 < len(queue); i++ {
@@ -56,7 +56,7 @@ func PickList(title string, tracks []utils.GetUrlTrack) string {
 		sub := Esc(Short(orElse(strings.TrimSuffix(t.Channel, " - Topic"), t.Platform), 30))
 		fmt.Fprintf(&b, "<b>%d</b>  %s\n     <i>%s</i> · <code>%s</code>\n", i+1, Esc(Short(strings.Join(strings.Fields(t.Title), " "), 64)), sub, Dur(t.Duration))
 	}
-	b.WriteString("\n<i>tap a number to play it</i>")
+	b.WriteString("\n<i>Tap a number to play it</i>")
 	return b.String()
 }
 
@@ -74,5 +74,5 @@ func LyricsText(title, artist, text string) string {
 		}
 		text += "\n…"
 	}
-	return head + "\n\n<blockquote expandable>" + Esc(text) + "</blockquote>\n<i>lyrics from lrclib.net</i>"
+	return head + "\n\n<blockquote expandable>" + Esc(text) + "</blockquote>\n<i>Lyrics from lrclib.net</i>"
 }

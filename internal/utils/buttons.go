@@ -14,6 +14,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"unicode"
 
 	"github.com/AshokShau/gotdbot"
 )
@@ -38,7 +39,7 @@ func url(text, link string, style gotdbot.ButtonStyle) gotdbot.InlineKeyboardBut
 	}
 }
 
-// Mogger Music look: lowercase labels, single-colour media glyphs (no emoji),
+// Mogger Music look: capitalised labels, single-colour media glyphs (no emoji),
 // Telegram's colored button styles.
 var (
 	primary = gotdbot.ButtonStylePrimary{}
@@ -47,17 +48,26 @@ var (
 	plain   = gotdbot.ButtonStyleDefault{}
 )
 
-var CloseBtn = cb("✕ close", "vcplay_close", plain) // red is only for things that stop or delete
-var HomeBtn = cb("home", "help_back", plain)
-var HelpBtn = cb("commands", "help_all", primary)
-var UserBtn = cb("play music", "help_user", plain)
-var AdminBtn = cb("controls", "help_admin", plain)
-var OwnerBtn = cb("group settings", "help_owner", plain)
-var DevsBtn = cb("bot owner", "help_devs", plain)
-var PlaylistBtn = cb("playlists", "help_playlist", plain)
-var ButtonsBtn = cb("player", "help_buttons", plain)
-var SoundBtn = cb("sound", "help_sound", plain)
-var QueueHelpBtn = cb("queue + charts", "help_queue", plain)
+var CloseBtn = cb("✕ Close", "vcplay_close", plain) // red is only for things that stop or delete
+var HomeBtn = cb("Home", "help_back", plain)
+var HelpBtn = cb("Commands", "help_all", primary)
+var UserBtn = cb("Play music", "help_user", plain)
+var AdminBtn = cb("Controls", "help_admin", plain)
+var OwnerBtn = cb("Group settings", "help_owner", plain)
+var DevsBtn = cb("Bot owner", "help_devs", plain)
+var PlaylistBtn = cb("Playlists", "help_playlist", plain)
+var ButtonsBtn = cb("Player", "help_buttons", plain)
+var SoundBtn = cb("Sound", "help_sound", plain)
+var QueueHelpBtn = cb("Queue + charts", "help_queue", plain)
+
+// Cap makes the first letter a capital: labels, lines and sentences all start with one.
+func Cap(s string) string {
+	r := []rune(s)
+	if len(r) > 0 {
+		r[0] = unicode.ToUpper(r[0])
+	}
+	return string(r)
+}
 
 func rows(r ...[]gotdbot.InlineKeyboardButton) *gotdbot.ReplyMarkupInlineKeyboard {
 	out := make([][]gotdbot.InlineKeyboardButton, 0, len(r))
@@ -90,15 +100,15 @@ type SettingsView struct {
 func SettingsKeyboard(v SettingsView) *gotdbot.ReplyMarkupInlineKeyboard {
 	who := func(admins bool) (string, gotdbot.ButtonStyle) {
 		if admins {
-			return "admins", primary
+			return "Admins", primary
 		}
-		return "everyone", success
+		return "Everyone", success
 	}
 	onOff := func(on bool) (string, gotdbot.ButtonStyle) {
 		if on {
-			return "✓ on", success
+			return "✓ On", success
 		}
-		return "off", plain
+		return "Off", plain
 	}
 	row := func(name, key, value string, style gotdbot.ButtonStyle) []gotdbot.InlineKeyboardButton {
 		return []gotdbot.InlineKeyboardButton{cb(name, "settings_info_"+key, plain), cb(value, "settings_"+key, style)}
@@ -109,19 +119,19 @@ func SettingsKeyboard(v SettingsView) *gotdbot.ReplyMarkupInlineKeyboard {
 	autoText, autoStyle := onOff(v.Autoplay)
 	silentText, silentStyle := onOff(v.Silent)
 	delText, delStyle := onOff(v.DeleteCmds)
-	cleanText, cleanStyle := "off", gotdbot.ButtonStyle(plain)
+	cleanText, cleanStyle := "Off", gotdbot.ButtonStyle(plain)
 	if v.CleanMinutes > 0 {
-		cleanText, cleanStyle = fmt.Sprintf("after %d min", v.CleanMinutes), success
+		cleanText, cleanStyle = fmt.Sprintf("After %d min", v.CleanMinutes), success
 	}
 	return rows(
-		row("who can /play", "play", playText, playStyle),
-		row("who can control", "admin", ctrlText, ctrlStyle),
-		row("vote skip", "vote", voteText, voteStyle),
-		row("card style", "card", v.CardStyle, primary),
-		row("autoplay", "autoplay", autoText, autoStyle),
-		row("silent mode", "silent", silentText, silentStyle),
-		row("delete commands", "delete", delText, delStyle),
-		row("delete my posts", "clean", cleanText, cleanStyle),
+		row("Who can /play", "play", playText, playStyle),
+		row("Who can control", "admin", ctrlText, ctrlStyle),
+		row("Vote skip", "vote", voteText, voteStyle),
+		row("Card style", "card", Cap(v.CardStyle), primary),
+		row("Autoplay", "autoplay", autoText, autoStyle),
+		row("Silent mode", "silent", silentText, silentStyle),
+		row("Delete commands", "delete", delText, delStyle),
+		row("Delete my posts", "clean", cleanText, cleanStyle),
 		[]gotdbot.InlineKeyboardButton{CloseBtn},
 	)
 }
@@ -129,7 +139,7 @@ func SettingsKeyboard(v SettingsView) *gotdbot.ReplyMarkupInlineKeyboard {
 // HelpMenuKeyboard is the list of help pages. The page for the bot's owner only shows
 // up for them.
 func HelpMenuKeyboard(dev bool) *gotdbot.ReplyMarkupInlineKeyboard {
-	last := []gotdbot.InlineKeyboardButton{OwnerBtn, cb("first setup", "help_setup", plain)}
+	last := []gotdbot.InlineKeyboardButton{OwnerBtn, cb("First setup", "help_setup", plain)}
 	var owner []gotdbot.InlineKeyboardButton
 	if dev {
 		owner = append(owner, DevsBtn)
@@ -140,13 +150,13 @@ func HelpMenuKeyboard(dev bool) *gotdbot.ReplyMarkupInlineKeyboard {
 		[]gotdbot.InlineKeyboardButton{QueueHelpBtn, PlaylistBtn},
 		last,
 		owner,
-		[]gotdbot.InlineKeyboardButton{cb("‹ home", "help_back", primary), CloseBtn},
+		[]gotdbot.InlineKeyboardButton{cb("‹ Home", "help_back", primary), CloseBtn},
 	)
 }
 
 func BackHelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
 	return rows(
-		[]gotdbot.InlineKeyboardButton{cb("‹ commands", "help_all", primary), HomeBtn},
+		[]gotdbot.InlineKeyboardButton{cb("‹ Commands", "help_all", primary), HomeBtn},
 	)
 }
 
@@ -154,8 +164,8 @@ func BackHelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
 func HomeKeyboard(username string) *gotdbot.ReplyMarkupInlineKeyboard {
 	return rows(
 		[]gotdbot.InlineKeyboardButton{addMe(username)},
-		[]gotdbot.InlineKeyboardButton{cb("commands", "help_all", plain), cb("first setup", "help_setup", plain)},
-		[]gotdbot.InlineKeyboardButton{cb("my playlists", "help_mine", plain), cb("sound", "help_sound", plain)},
+		[]gotdbot.InlineKeyboardButton{cb("Commands", "help_all", plain), cb("First setup", "help_setup", plain)},
+		[]gotdbot.InlineKeyboardButton{cb("My playlists", "help_mine", plain), cb("Sound", "help_sound", plain)},
 	)
 }
 
@@ -187,15 +197,15 @@ func PlayerButtons(p Player) *gotdbot.ReplyMarkupInlineKeyboard {
 	if p.Mode == "pause" {
 		pause = cb("▸", "play_resume", success)
 	}
-	loop := cb("↻ loop", "play_loop", plain)
+	loop := cb("↻ Loop", "play_loop", plain)
 	if p.Looping {
-		loop = cb("↻ on", "play_loop", success)
+		loop = cb("↻ On", "play_loop", success)
 	}
-	sound := cb("♪ sound", "fx_open", plain)
+	sound := cb("♪ Sound", "fx_open", plain)
 	if p.Mode == "mute" {
-		sound = cb("unmute", "play_unmute", success)
+		sound = cb("Unmute", "play_unmute", success)
 	} else if p.Sound {
-		sound = cb("♪ sound", "fx_open", success)
+		sound = cb("♪ Sound", "fx_open", success)
 	}
 	var progress []gotdbot.InlineKeyboardButton
 	if p.Progress != "" {
@@ -207,8 +217,8 @@ func PlayerButtons(p Player) *gotdbot.ReplyMarkupInlineKeyboard {
 			cb("↺", "play_replay", plain), cb("◂◂", "play_back", plain), pause,
 			cb("▸▸", "play_fwd", plain), cb("▸▸|", "play_skip", plain),
 		},
-		[]gotdbot.InlineKeyboardButton{loop, cb("≡ queue", "play_queue", plain), sound},
-		[]gotdbot.InlineKeyboardButton{cb("lyrics", "play_lyrics", plain), cb("+ save", "play_add_to_list", plain), cb("■ stop", "play_stop", danger)},
+		[]gotdbot.InlineKeyboardButton{loop, cb("≡ Queue", "play_queue", plain), sound},
+		[]gotdbot.InlineKeyboardButton{cb("Lyrics", "play_lyrics", plain), cb("+ Save", "play_add_to_list", plain), cb("■ Stop", "play_stop", danger)},
 	)
 }
 
@@ -227,14 +237,14 @@ func SoundButtons(s fx.Settings, muted bool) *gotdbot.ReplyMarkupInlineKeyboard 
 		}
 	}
 	out = append(out, row)
-	mute := cb("mute", "fx_mute", plain)
+	mute := cb("Mute", "fx_mute", plain)
 	if muted {
-		mute = cb("unmute", "fx_unmute", success)
+		mute = cb("Unmute", "fx_unmute", success)
 	}
 	out = append(out,
-		[]gotdbot.InlineKeyboardButton{cb("−", "fx_speed_-", plain), cb("speed "+fx.SpeedText(s.SpeedValue()), "fx_speed_0", plain), cb("+", "fx_speed_+", plain)},
-		[]gotdbot.InlineKeyboardButton{cb("−", "fx_vol_-", plain), cb(fmt.Sprintf("vol %d%%", s.VolumeValue()), "fx_vol_0", plain), cb("+", "fx_vol_+", plain)},
-		[]gotdbot.InlineKeyboardButton{cb("‹ player", "fx_back", primary), mute, cb("↺ reset", "fx_reset", plain)},
+		[]gotdbot.InlineKeyboardButton{cb("−", "fx_speed_-", plain), cb("Speed "+fx.SpeedText(s.SpeedValue()), "fx_speed_0", plain), cb("+", "fx_speed_+", plain)},
+		[]gotdbot.InlineKeyboardButton{cb("−", "fx_vol_-", plain), cb(fmt.Sprintf("Vol %d%%", s.VolumeValue()), "fx_vol_0", plain), cb("+", "fx_vol_+", plain)},
+		[]gotdbot.InlineKeyboardButton{cb("‹ Player", "fx_back", primary), mute, cb("↺ Reset", "fx_reset", plain)},
 	)
 	return rows(out...)
 }
@@ -250,19 +260,19 @@ func QueueButtons(page, pages, waiting int, autoplay bool) *gotdbot.ReplyMarkupI
 			cb("›", fmt.Sprintf("queue_page_%d", next), plain),
 		}
 	}
-	auto := cb("∞ autoplay", "queue_auto", plain)
+	auto := cb("∞ Autoplay", "queue_auto", plain)
 	if autoplay {
-		auto = cb("✓ autoplay", "queue_auto", success)
+		auto = cb("✓ Autoplay", "queue_auto", success)
 	}
 	if waiting > 1 {
-		tools = append(tools, cb("⇄ shuffle", "queue_shuffle", primary))
+		tools = append(tools, cb("⇄ Shuffle", "queue_shuffle", primary))
 	}
 	tools = append(tools, auto)
 	var clear []gotdbot.InlineKeyboardButton
 	if waiting > 0 {
-		clear = append(clear, cb("clear all", "queue_clear", danger))
+		clear = append(clear, cb("Clear all", "queue_clear", danger))
 	}
-	clear = append(clear, cb("↻ refresh", fmt.Sprintf("queue_page_%d", page), plain), CloseBtn)
+	clear = append(clear, cb("↻ Refresh", fmt.Sprintf("queue_page_%d", page), plain), CloseBtn)
 	return rows(nav, tools, clear)
 }
 
@@ -288,14 +298,14 @@ func ChartButtons(active string) *gotdbot.ReplyMarkupInlineKeyboard {
 		if p == active {
 			style = success
 		}
-		row = append(row, cb(p, "top_"+p, style))
+		row = append(row, cb(Cap(p), "top_"+p, style))
 	}
 	return rows(row, []gotdbot.InlineKeyboardButton{CloseBtn})
 }
 
 // EndedButtons go under "session ended" / "queue done": bring the last song back.
 func EndedButtons() *gotdbot.ReplyMarkupInlineKeyboard {
-	return rows([]gotdbot.InlineKeyboardButton{cb("↺ play it again", "play_again", success), CloseBtn})
+	return rows([]gotdbot.InlineKeyboardButton{cb("↺ Play it again", "play_again", success), CloseBtn})
 }
 
 // CloseMarkup is a single close button.
@@ -305,7 +315,7 @@ func CloseMarkup() *gotdbot.ReplyMarkupInlineKeyboard {
 
 // addMe opens Telegram's group picker and asks for the admin rights the bot needs.
 func addMe(username string) gotdbot.InlineKeyboardButton {
-	return url("+ add me to your group",
+	return url("+ Add me to your group",
 		fmt.Sprintf("https://t.me/%s?startgroup=true&admin=invite_users+delete_messages+manage_video_chats", username), primary)
 }
 
@@ -317,7 +327,7 @@ func AddMeMarkup(username string) *gotdbot.ReplyMarkupInlineKeyboard {
 }
 
 func PlayNowButton(trackID string) gotdbot.InlineKeyboardButton {
-	return cb("▸ play now", PlayNowCallbackData(trackID), primary)
+	return cb("▸ Play now", PlayNowCallbackData(trackID), primary)
 }
 
 func QueueMarkup(trackID string) *gotdbot.ReplyMarkupInlineKeyboard {

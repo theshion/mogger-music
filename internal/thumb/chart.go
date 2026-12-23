@@ -98,8 +98,8 @@ func RenderChart(c Chart, art image.Image) *image.RGBA {
 	drawBrand(dst, l, 78, ink, ink)
 	small := stack(Semi, 28)
 	big := stack(Heavy, 104)
-	drawText(dst, big, "the", l-4, 214, solid(ink), -2)
-	drawText(dst, big, "chart", l-4, 304, solid(ink), -2)
+	drawText(dst, big, "The", l-4, 214, solid(ink), -2)
+	drawText(dst, big, "Chart", l-4, 304, solid(ink), -2)
 	drawText(dst, small, c.Period, l, 358, solid(withAlpha(ink, 185)), 0)
 
 	group := stack(Semi, 34)
@@ -146,7 +146,7 @@ func RenderChart(c Chart, art image.Image) *image.RGBA {
 	// The people, on a black footer.
 	foot := image.Rect(0, 1106, ChartW, ChartH)
 	fill(dst, roundRect{foot, 0}, solid(ink))
-	drawText(dst, small, "on aux the most", l, 1164, solid(withAlpha(t.flat, 215)), 0)
+	drawText(dst, small, "On aux the most", l, 1164, solid(withAlpha(t.flat, 215)), 0)
 	cols := min(3, len(c.Listeners))
 	who, plays := stack(Heavy, 46), stack(Semi, 30)
 	for i := 0; i < cols; i++ {

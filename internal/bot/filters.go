@@ -22,10 +22,10 @@ func checkBotAdmin(c *td.Client, chatID int64, replyErr func(msg string)) bool {
 	botStatus, err := cache.GetUserAdmin(c, chatID, c.Me().Id, false)
 	if err != nil {
 		if strings.Contains(err.Error(), "is not an administrator in chat") {
-			replyErr("make me admin first (with the invite users permission) and try again")
+			replyErr("Make me admin first (with the invite users permission) and try again")
 		} else {
 			c.Logger.Warn("GetUserAdmin error", "error", err)
-			replyErr("couldn't check my admin rights · try /reload")
+			replyErr("Couldn't check my admin rights · Try /reload")
 		}
 		return false
 	}
@@ -35,12 +35,12 @@ func checkBotAdmin(c *td.Client, chatID int64, replyErr func(msg string)) bool {
 		return true
 	case *td.ChatMemberStatusAdministrator:
 		if s.Rights == nil || !s.Rights.CanInviteUsers {
-			replyErr("i need the invite users permission to bring the assistant in")
+			replyErr("I need the invite users permission to bring the assistant in")
 			return false
 		}
 		return true
 	default:
-		replyErr("i'm not admin here (just promoted me? send /reload)")
+		replyErr("I'm not admin here (just promoted me? Send /reload)")
 		return false
 	}
 }
@@ -76,10 +76,10 @@ func adminMode(c *td.Client, m *td.Message) bool {
 		if db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
 			return true
 		}
-		_, _ = m.ReplyText(c, "admins only, bestie", nil)
+		_, _ = m.ReplyText(c, "Admins only, bestie", nil)
 		return false
 	default:
-		_, _ = m.ReplyText(c, "you can't use that here", nil)
+		_, _ = m.ReplyText(c, "You can't use that here", nil)
 		return false
 	}
 }
@@ -103,10 +103,10 @@ func adminModeCB(c *td.Client, cb *td.UpdateNewCallbackQuery) bool {
 		if db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
 			return true
 		}
-		_ = cb.Answer(c, "admins only, bestie", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, "Admins only, bestie", &td.CallbackAnswerOpts{ShowAlert: true})
 		return false
 	default:
-		_ = cb.Answer(c, "you can't use that here", &td.CallbackAnswerOpts{ShowAlert: true})
+		_ = cb.Answer(c, "You can't use that here", &td.CallbackAnswerOpts{ShowAlert: true})
 		return false
 	}
 }
@@ -127,7 +127,7 @@ func playModeCB(c *td.Client, cb *td.UpdateNewCallbackQuery) bool {
 	if db.Instance.IsAdmin(chatID, userID) || db.Instance.IsAuthUser(chatID, userID) {
 		return true
 	}
-	_ = cb.Answer(c, "only admins can /play in this group rn", &td.CallbackAnswerOpts{ShowAlert: true})
+	_ = cb.Answer(c, "Only admins can /play in this group rn", &td.CallbackAnswerOpts{ShowAlert: true})
 	return false
 }
 
@@ -156,7 +156,7 @@ func playMode(c *td.Client, m *td.Message) bool {
 			return SenderID(a.MemberId) == senderID
 		})
 		if !admin && !db.Instance.IsAuthUser(chatID, senderID) {
-			_, _ = m.ReplyText(c, "only admins can /play in this group rn", nil)
+			_, _ = m.ReplyText(c, "Only admins can /play in this group rn", nil)
 			return false
 		}
 	}

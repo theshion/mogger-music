@@ -146,7 +146,7 @@ func renderPoster(dst *image.RGBA, c Card, art image.Image, t theme) {
 	for _, row := range posterRows(c) {
 		rule(y - 33)
 		drawText(dst, small, row[0], 56, y, solid(withAlpha(ink, 170)), 0)
-		v := fit(small, clean(small, row[1]), 300, 0)
+		v := fit(small, clean(small, row[1]), 280, 0)
 		drawText(dst, small, v, 512-textWidth(small, v, 0), y, solid(ink), 0)
 		y += 48
 	}
@@ -174,14 +174,14 @@ func renderPoster(dst *image.RGBA, c Card, art image.Image, t theme) {
 }
 
 func posterRows(c Card) [][2]string {
-	rows := [][2]string{{"length", lengthOf(c)}}
+	rows := [][2]string{{"Length", lengthOf(c)}}
 	if v := FormatViews(c.Views); v != "" {
-		rows = append(rows, [2]string{"views", strings.TrimSuffix(strings.TrimSuffix(v, " views"), " view")})
+		rows = append(rows, [2]string{"Views", strings.TrimSuffix(strings.TrimSuffix(v, " views"), " view")})
 	} else if p := platformName(c.Platform); p != "" {
-		rows = append(rows, [2]string{"from", p})
+		rows = append(rows, [2]string{"From", p})
 	}
 	if c.Requester != "" {
-		rows = append(rows, [2]string{"asked by", c.Requester})
+		rows = append(rows, [2]string{"Requested by", c.Requester})
 	}
 	return rows
 }
@@ -272,17 +272,17 @@ func stateOf(c Card) (label, icon string) {
 	s := strings.ToLower(strings.TrimSpace(c.Status))
 	switch {
 	case s == "paused":
-		return "paused", "pause"
+		return "Paused", "pause"
 	case s == "muted":
-		return "muted", "stop"
+		return "Muted", "stop"
 	case s != "":
-		return s, "play"
+		return strings.ToUpper(s[:1]) + s[1:], "play"
 	case c.Duration <= 0:
-		return "live", "dot"
+		return "Live", "dot"
 	case c.IsVideo:
-		return "now streaming", "play"
+		return "Now streaming", "play"
 	}
-	return "now playing", "play"
+	return "Now playing", "play"
 }
 
 // drawState writes the state right-aligned, with its transport symbol.
@@ -351,7 +351,7 @@ func footer(dst *image.RGBA, c Card, x, right, baseline float64, strong, weak co
 	tw := textWidth(bold, drawTimes, 0)
 	drawText(dst, bold, drawTimes, right-tw, baseline, solid(strong), 0)
 	if who := clean(bold, c.Requester); who != "" {
-		end := drawText(dst, faces, "requested by ", x, baseline, solid(weak), 0)
+		end := drawText(dst, faces, "Requested by ", x, baseline, solid(weak), 0)
 		drawText(dst, bold, fit(bold, who, right-tw-40-end, 0), end, baseline, solid(strong), 0)
 	}
 }
@@ -453,7 +453,7 @@ func artistOf(c Card, faces []font.Face) string {
 
 func lengthOf(c Card) string {
 	if c.Duration <= 0 {
-		return "live"
+		return "Live"
 	}
 	return FormatDuration(c.Duration)
 }

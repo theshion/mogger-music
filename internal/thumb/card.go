@@ -96,7 +96,7 @@ func Generate(ctx context.Context, c Card, dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	sum := sha1.Sum([]byte(fmt.Sprintf("v3|%s|%s|%s|%d|%s|%s|%s|%t|%s|%s",
+	sum := sha1.Sum([]byte(fmt.Sprintf("v4|%s|%s|%s|%d|%s|%s|%s|%t|%s|%s",
 		c.Title, c.Artist, c.Views, c.Duration, c.Requester, c.Platform, c.CoverURL, c.IsVideo, c.Status, ResolveStyle(c.Style, c.Title))))
 	path := filepath.Join(dir, "card_"+hex.EncodeToString(sum[:10])+".jpg")
 	if st, err := os.Stat(path); err == nil && st.Size() > 0 {
