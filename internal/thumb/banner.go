@@ -24,10 +24,11 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// StripW and StripH are the size of a page strip: slim, to leave the screen to the text.
+// StripW and StripH are the size of a page strip. Telegram on Android shows photos at
+// least 120dp high and cuts the sides off anything slimmer, so don't go below 1280x580.
 const (
 	StripW = 1280
-	StripH = 400
+	StripH = 600
 )
 
 type colorway struct{ bg, disc, mark color.NRGBA }
@@ -102,13 +103,12 @@ func RenderBanner(seed int64) *image.RGBA {
 	w := wayOf(seed)
 	dst := image.NewRGBA(image.Rect(0, 0, W, H))
 	xdraw.Draw(dst, dst.Bounds(), solid(w.bg), image.Point{}, xdraw.Src)
-	sun(dst, 1034, 280, 152, 250, 84, w)
+	sun(dst, 930, 360, 150, 205, 84, w)
 
-	drawText(dst, stack(Semi, 42), "music + video", 58, 92, solid(press), 0)
-	drawText(dst, stack(Semi, 42), "for your voice chat", 58, 144, solid(press), 0)
-	big := stack(Heavy, 176)
-	drawText(dst, big, "mogger", 48, 470, solid(press), -5)
-	drawText(dst, big, "music", 48, 654, solid(press), -5)
+	big := stack(Heavy, 112)
+	drawText(dst, big, "mogger", 90, 352, solid(press), -3)
+	drawText(dst, big, "music", 90, 466, solid(press), -3)
+	drawText(dst, stack(Semi, 34), "for your voice chat", 94, 540, solid(press), 0)
 	return dst
 }
 
@@ -119,13 +119,13 @@ func RenderStrip(title string, seed int64) *image.RGBA {
 	w := wayOf(seed)
 	dst := image.NewRGBA(image.Rect(0, 0, StripW, StripH))
 	xdraw.Draw(dst, dst.Bounds(), solid(w.bg), image.Point{}, xdraw.Src)
-	sun(dst, 1090, 330, 122, 200, 72, w)
-	drawText(dst, stack(Semi, 40), "mogger music", 58, 88, solid(press), 0)
-	size := 150.0
-	for size > 80 && textWidth(stack(Heavy, size), title, -3) > 800 {
-		size -= 10
+	sun(dst, 1000, 300, 112, 150, 72, w)
+	drawText(dst, stack(Semi, 34), "mogger music", 92, 248, solid(press), 0)
+	size := 92.0
+	for size > 60 && textWidth(stack(Heavy, size), title, -2) > 600 {
+		size -= 4
 	}
-	drawText(dst, stack(Heavy, size), title, 50, 346, solid(press), -3)
+	drawText(dst, stack(Heavy, size), title, 90, 350, solid(press), -2)
 	return dst
 }
 
@@ -141,7 +141,7 @@ func Picture(title string, seed int64, dir string) (string, error) {
 			return -1
 		}, title))
 	}
-	path, err := filepath.Abs(filepath.Join(dir, "dm3-"+name+"-"+strconv.FormatUint(uint64(seed)%uint64(len(colorways)), 10)+".jpg"))
+	path, err := filepath.Abs(filepath.Join(dir, "dm4-"+name+"-"+strconv.FormatUint(uint64(seed)%uint64(len(colorways)), 10)+".jpg"))
 	if err != nil {
 		return "", err
 	}

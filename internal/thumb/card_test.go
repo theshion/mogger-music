@@ -125,6 +125,9 @@ func TestWrap(t *testing.T) {
 }
 
 func TestBanner(t *testing.T) {
+	if float64(StripW)/StripH > 2.2 {
+		t.Error("Telegram would cut the sides off the page pictures")
+	}
 	dir := t.TempDir()
 	for i := range colorways {
 		for _, title := range []string{"", "commands", "sound + effects"} {

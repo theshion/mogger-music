@@ -192,7 +192,7 @@ func effectRows() []helpRow {
 func (p helpPage) html() string {
 	var b strings.Builder
 	if p.intro != "" {
-		b.WriteString("<i>" + ui.Esc(p.intro) + "</i>\n\n")
+		b.WriteString("<i>" + ui.Esc(p.intro) + "</i>\n")
 	}
 	for i, s := range p.sections {
 		tag := "<blockquote>"
@@ -211,7 +211,7 @@ func (p helpPage) html() string {
 const commandsText = "<b>what do you want to do?</b>\n<i>tap a page, or type / in your group to see the list</i>"
 
 const setupText = "<blockquote><b>1</b>  add me to your group\n<b>2</b>  make me admin\n<b>3</b>  start a voice chat\n<b>4</b>  send <code>/play song name</code></blockquote>\n" +
-	"\n<i>i bring my own assistant into the call, that's the account you hear</i>"
+	"<i>i bring my own assistant into the call, that's the account you hear</i>"
 
 // screen is one page of the bot's menu: a picture (the /start banner when title is
 // empty), a caption and buttons.
