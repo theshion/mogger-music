@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"ashokshau/tgmusic/internal/thumb"
 	td "github.com/AshokShau/gotdbot"
 )
 
@@ -99,6 +100,8 @@ func TestHelpMatchesCommands(t *testing.T) {
 				}
 				if s := menuScreen(string(c.Data), "x", "y", "z", 1); s == nil || s.text == "" || s.markup == nil {
 					t.Errorf("no page for %s", c.Data)
+				} else if _, err := thumb.Picture(s.title, 0, t.TempDir()); err != nil {
+					t.Error(err)
 				}
 			}
 		}

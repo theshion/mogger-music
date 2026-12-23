@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -124,36 +125,40 @@ func TestWrap(t *testing.T) {
 	}
 }
 
-func TestBanner(t *testing.T) {
+func TestPictures(t *testing.T) {
 	if float64(StripW)/StripH > 2.2 {
 		t.Error("Telegram would cut the sides off the page pictures")
 	}
 	dir := t.TempDir()
-	for i := range colorways {
-		for _, title := range []string{"", "commands", "sound + effects"} {
-			path, err := Picture(title, int64(i), dir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if again, _ := Picture(title, int64(i+len(colorways)), dir); again != path {
-				t.Errorf("drawn twice: %s %s", path, again)
-			}
-			out := os.Getenv("BANNER_OUT")
-			if out == "" || (os.Getenv("BANNER_ALL") == "" && (i != 0 || title != "")) {
-				continue
-			}
-			data, _ := os.ReadFile(path)
-			name := "banner.jpg"
-			if os.Getenv("BANNER_ALL") != "" {
-				name = filepath.Base(path)
-			}
-			if err = os.WriteFile(filepath.Join(out, name), data, 0o644); err != nil {
-				t.Fatal(err)
-			}
+	seen := map[string]bool{}
+	for i := -1; i < Homes+1; i++ {
+		path, err := Picture("", i, dir)
+		if err != nil {
+			t.Fatal(err)
 		}
+		seen[path] = true
 	}
-	if _, err := Picture("", -7, dir); err != nil {
-		t.Fatal(err)
+	if len(seen) != Homes {
+		t.Errorf("%d home pictures, want %d", len(seen), Homes)
+	}
+	if _, err := Picture("no such page", 0, dir); err == nil {
+		t.Error("missing picture not reported")
+	}
+	files, _ := dmArt.ReadDir("dm")
+	for _, e := range files {
+		f, err := dmArt.Open("dm/" + e.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := jpeg.DecodeConfig(f)
+		_ = f.Close()
+		h := StripH
+		if strings.HasPrefix(e.Name(), "home") {
+			h = H
+		}
+		if err != nil || cfg.Width != StripW || cfg.Height != h {
+			t.Errorf("%s: %dx%d %v", e.Name(), cfg.Width, cfg.Height, err)
+		}
 	}
 }
 

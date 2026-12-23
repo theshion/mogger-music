@@ -16,6 +16,7 @@ import (
 	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
+	"math/rand/v2"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -238,12 +239,13 @@ func menuScreen(data, name, botName, username string, userID int64) *screen {
 	return nil
 }
 
-// picture is the screen's image: the banner follows START_IMG when that is set.
-func (s *screen) picture(userID int64) (td.InputFile, error) {
+// picture is the screen's image. The home page picks one of its pictures at random,
+// unless START_IMG is set.
+func (s *screen) picture() (td.InputFile, error) {
 	if s.title == "" && config.StartImg != "" {
 		return &td.InputFileRemote{Id: config.StartImg}, nil
 	}
-	path, err := thumb.Picture(s.title, userID, filepath.Join(config.DownloadsDir, "cards"))
+	path, err := thumb.Picture(s.title, rand.IntN(thumb.Homes), filepath.Join(config.DownloadsDir, "cards"))
 	if err != nil {
 		return nil, err
 	}
@@ -251,8 +253,8 @@ func (s *screen) picture(userID int64) (td.InputFile, error) {
 }
 
 // send posts the screen as a new message.
-func (s *screen) send(c *td.Client, chatID, userID int64) error {
-	pic, err := s.picture(userID)
+func (s *screen) send(c *td.Client, chatID int64) error {
+	pic, err := s.picture()
 	if err == nil {
 		_, err = c.SendPhoto(chatID, pic, &td.SendPhotoOpts{Caption: s.text, ParseMode: "HTML", ReplyMarkup: s.markup})
 	}
@@ -269,8 +271,8 @@ func (s *screen) send(c *td.Client, chatID, userID int64) error {
 
 // show turns an existing menu message into this screen. Messages from older versions
 // had no picture and can't get one, so they are replaced.
-func (s *screen) show(c *td.Client, chatID, messageID, userID int64) error {
-	pic, err := s.picture(userID)
+func (s *screen) show(c *td.Client, chatID, messageID int64) error {
+	pic, err := s.picture()
 	if err == nil {
 		var caption *td.FormattedText
 		if caption, err = c.ParseText(s.text, "HTML"); err == nil {
@@ -287,7 +289,7 @@ func (s *screen) show(c *td.Client, chatID, messageID, userID int64) error {
 		return nil
 	}
 	c.Logger.Info("menu page sent again", "page", s.title, "error", err)
-	if err = s.send(c, chatID, userID); err != nil {
+	if err = s.send(c, chatID); err != nil {
 		return err
 	}
 	return c.DeleteMessages(chatID, []int64{messageID}, &td.DeleteMessagesOpts{Revoke: true})
@@ -305,7 +307,7 @@ func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		return nil
 	}
 	_ = cb.Answer(c, "", nil)
-	if err := s.show(c, cb.ChatId, cb.MessageId, cb.SenderUserId); err != nil {
+	if err := s.show(c, cb.ChatId, cb.MessageId); err != nil {
 		c.Logger.Warn("help page failed", "page", s.title, "error", err)
 	}
 	return nil

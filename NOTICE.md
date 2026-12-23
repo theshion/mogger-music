@@ -24,3 +24,10 @@ in this repository's first source commit, so every change is visible in the hist
 
 `internal/thumb/fonts/` holds Unbounded, Outfit and Noto Sans Devanagari, licensed under
 the SIL Open Font License 1.1 (full text in `internal/thumb/fonts/OFL.txt`).
+
+## Private chat pictures
+
+`internal/thumb/dm/` is original artwork made with `tools/dm-art`. The statues in it are
+scans from Three D Scans (https://threedscans.com), which are not copyrighted. The lettering
+uses Anton, Rubik Dirt and Rubik Distressed (SIL Open Font License 1.1), and Special Elite
+and Permanent Marker (Apache License 2.0).

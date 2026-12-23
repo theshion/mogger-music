@@ -69,6 +69,6 @@ func menuHandler(page string) func(*td.Client, *td.Message) error {
 				ui.Esc(me.FirstName), getFormattedDuration(time.Since(startTime))), &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.SupportKeyboard()})
 			return err
 		}
-		return menuScreen(page, firstName(c, m), me.FirstName, me.Usernames.EditableUsername, m.SenderID()).send(c, m.ChatId, m.SenderID())
+		return menuScreen(page, firstName(c, m), me.FirstName, me.Usernames.EditableUsername, m.SenderID()).send(c, m.ChatId)
 	}
 }
