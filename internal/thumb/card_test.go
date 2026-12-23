@@ -125,17 +125,32 @@ func TestWrap(t *testing.T) {
 }
 
 func TestBanner(t *testing.T) {
-	img := RenderBanner()
-	if img.Bounds().Dx() != W {
-		t.Fatal("bad banner size")
-	}
-	if out := os.Getenv("BANNER_OUT"); out != "" {
-		f, err := os.Create(filepath.Join(out, "banner.jpg"))
-		if err != nil {
-			t.Fatal(err)
+	dir := t.TempDir()
+	for i := range colorways {
+		for _, title := range []string{"", "commands", "sound + effects"} {
+			path, err := Picture(title, int64(i), dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if again, _ := Picture(title, int64(i+len(colorways)), dir); again != path {
+				t.Errorf("drawn twice: %s %s", path, again)
+			}
+			out := os.Getenv("BANNER_OUT")
+			if out == "" || (os.Getenv("BANNER_ALL") == "" && (i != 0 || title != "")) {
+				continue
+			}
+			data, _ := os.ReadFile(path)
+			name := "banner.jpg"
+			if os.Getenv("BANNER_ALL") != "" {
+				name = filepath.Base(path)
+			}
+			if err = os.WriteFile(filepath.Join(out, name), data, 0o644); err != nil {
+				t.Fatal(err)
+			}
 		}
-		_ = jpeg.Encode(f, img, &jpeg.Options{Quality: 90})
-		_ = f.Close()
+	}
+	if _, err := Picture("", -7, dir); err != nil {
+		t.Fatal(err)
 	}
 }
 

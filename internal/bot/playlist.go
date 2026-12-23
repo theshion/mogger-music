@@ -325,33 +325,27 @@ func playlistInfoHandler(c *td.Client, m *td.Message) error {
 
 func myPlaylistsHandler(c *td.Client, m *td.Message) error {
 	deleteCmd(c, m)
+	_, err := m.ReplyText(c, playlistsText(m.SenderID()), replyOpts)
+	return err
+}
 
-	userID := m.SenderID()
-
+// playlistsText lists someone's playlists with the ids to play them.
+func playlistsText(userID int64) string {
 	playlists, err := db.Instance.GetUserPlaylists(userID)
 	if err != nil {
-		_, err := m.ReplyText(c, fmt.Sprintf("couldn't load your playlists: %s", err.Error()), nil)
-		return err
+		return "couldn't load your playlists rn, try again in a bit"
 	}
-
 	if len(playlists) == 0 {
-		_, err := m.ReplyText(c, "no playlists yet · tap + save on the player, or /createplaylist", nil)
-		return err
+		return "<b>no playlists yet</b>\n\n<blockquote>tap <b>+ save</b> on the player while a song you like is on\nor <code>/createplaylist late night</code></blockquote>"
 	}
-
-	var playlistInfo []string
-	for _, playlist := range playlists {
-		playlistInfo = append(
-			playlistInfo,
-			fmt.Sprintf("<b>%s</b> · <code>%s</code>", html.EscapeString(playlist.Name), playlist.ID),
-		)
+	var b strings.Builder
+	fmt.Fprintf(&b, "<b>your playlists</b> · %d\n\n<blockquote>", len(playlists))
+	for i, p := range playlists {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "<b>%s</b> · %d songs\n<code>/play %s</code>", ui.Esc(ui.Short(p.Name, 30)), len(p.Songs), ui.Esc(p.ID))
 	}
-
-	_, err = m.ReplyText(
-		c,
-		fmt.Sprintf("<b>your playlists</b>\n\n%s\n\n<i>play one: /play &lt;id&gt;</i>", strings.Join(playlistInfo, "\n")),
-		&td.SendMessageOpts{ParseMode: "HTML"},
-	)
-
-	return err
+	b.WriteString("</blockquote>\n<i>tap a line to copy it, then send it in your group</i>")
+	return b.String()
 }

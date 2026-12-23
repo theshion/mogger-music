@@ -10,16 +10,20 @@
 package bot
 
 import (
+	"ashokshau/tgmusic/internal/config"
 	"ashokshau/tgmusic/internal/fx"
+	"ashokshau/tgmusic/internal/thumb"
 	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
+	"path/filepath"
+	"slices"
 	"strings"
 
 	td "github.com/AshokShau/gotdbot"
 )
 
-// helpRow is one line of a help table: {command or button, what it does}.
+// helpRow is one line of a page: {command or button, what it does}.
 type helpRow [2]string
 
 type helpSection struct {
@@ -27,164 +31,151 @@ type helpSection struct {
 	rows  []helpRow
 }
 
+// helpPage is a picture strip with the title and a caption of at most 1024 characters.
+// Only the first section is unfolded.
 type helpPage struct {
 	title, intro string
 	sections     []helpSection
-	outro        string
 }
 
 var helpPages = map[string]helpPage{
 	"help_user": {
-		title: "for everyone",
-		intro: "anyone in the group can use these.",
+		title: "play music",
 		sections: []helpSection{
-			{"play something", []helpRow{
-				{"/play song", "a name, a link, or reply to an audio or video · short: /p"},
-				{"/search song", "shows five matches, you tap the right one"},
-				{"/vplay song", "streams the video · short: /v"},
-				{"/mix song", "lines up a whole mix of songs like this one"},
-				{"/again", "brings the last song back"},
-				{"/history", "the last ten songs, tap one to replay it"},
+			{"start here", []helpRow{
+				{"/play song", "name, link or a reply"},
+				{"/search song", "pick from five matches"},
+				{"/vplay song", "with video"},
+				{"/again", "the last song once more"},
 			}},
-			{"look something up", []helpRow{
-				{"/np", "brings the player to the bottom of the chat"},
-				{"/queue", "what's on and what's next"},
-				{"/lyrics", "words of the current song, or /lyrics song name"},
-				{"/top", "the group's chart: day, week or month"},
-				{"/ping", "how fast i'm responding"},
-				{"/privacy", "what data i keep"},
-			}},
-			{"play without a message", []helpRow{
-				{"/splay song", "put an s in front: the music plays, i stay quiet"},
-				{"/sskip /spause /sstop", "works for the controls too"},
+			{"more", []helpRow{
+				{"/mix song", "a whole mix like this one"},
+				{"/lyrics", "words of the current song"},
+				{"/np", "brings the player back down"},
+				{"/history", "the last ten songs"},
+				{"/top", "your group's chart"},
+				{"/splay song", "plays without a message"},
 			}},
 		},
 	},
 	"help_admin": {
-		title: "for admins",
-		intro: "group admins and people they /auth. /settings can open the controls to everyone.",
+		title: "controls",
+		intro: "for admins and people they trust with /auth",
 		sections: []helpSection{
-			{"controls", []helpRow{
+			{"playback", []helpRow{
 				{"/pause /resume", "hold it, carry on"},
 				{"/skip", "next song"},
-				{"/stop", "ends the session and clears the queue · also /end"},
-				{"/seek 30", "jumps 30 seconds ahead"},
-				{"/replay", "starts the song over"},
-				{"/loop 3", "repeats the song 3 times, /loop 0 stops it"},
-				{"/mute /unmute", "keeps running, silently"},
-				{"/fplay song", "plays right now and cuts the line · /fvplay for video"},
+				{"/stop", "end the session"},
+				{"/seek 30", "30 seconds ahead"},
+				{"/replay", "start the song over"},
+				{"/loop 3", "repeat it 3 times"},
+				{"/mute /unmute", "keep running, silently"},
+				{"/fplay song", "play it right now"},
 			}},
-			{"people and setup", []helpRow{
-				{"/auth /unauth", "reply to someone: let them use the controls, or stop that"},
-				{"/authlist", "who is allowed here"},
-				{"/settings", "who can play, card style, vote skip, clean-up"},
-				{"/join", "brings the assistant into the group"},
-				{"/reload", "refreshes the admin list after a promotion"},
+			{"people", []helpRow{
+				{"/auth /unauth", "reply: allow, disallow"},
+				{"/authlist", "who is allowed"},
+				{"/join", "bring the assistant in"},
+				{"/reload", "after promoting an admin"},
 			}},
 		},
 	},
 	"help_buttons": {
-		title: "player buttons",
-		intro: "every song comes with a card and these buttons. queue, lyrics and the time bar are open to everyone, the rest follow /settings.",
+		title: "player",
+		intro: "the buttons under every song",
 		sections: []helpSection{
-			{"the player", []helpRow{
-				{"1:12 ▰▰▰▱▱ 4:28", "moves with the song, tap it for the time left"},
-				{"↺", "starts the song over"},
-				{"◂◂ ▸▸", "10 seconds back or ahead"},
-				{"❚❚ ▸", "pause, resume"},
+			{"on the player", []helpRow{
+				{"↺", "start over"},
+				{"◂◂  ▸▸", "10 seconds back, ahead"},
+				{"❚❚  ▸", "pause, resume"},
 				{"▸▸|", "next song"},
-				{"↻ loop", "repeats the song, tap again to stop"},
-				{"≡ queue", "a quick look at what's next"},
-				{"♪ sound", "effects, speed, volume and mute"},
-				{"lyrics", "the lines being sung right now"},
-				{"+ save", "adds the song to your playlist"},
-				{"■ stop", "ends the session"},
+				{"↻ loop", "repeat this song"},
+				{"≡ queue", "what comes next"},
+				{"♪ sound", "effects, speed, volume"},
+				{"lyrics", "the line being sung now"},
+				{"+ save", "into your playlist"},
 			}},
-			{"after the last song", []helpRow{
-				{"↺ play it again", "brings the last song back, same as /again"},
+			{"good to know", []helpRow{
+				{"time bar", "tap it for the time left"},
+				{"↺ play it again", "after the last song"},
 			}},
 		},
 	},
 	"help_sound": {
-		title: "sound + effects",
-		intro: "changes the sound for the whole vc, live. it goes back to normal when the session ends.",
+		title: "sound",
+		intro: "changes the voice chat live, for everyone",
 		sections: []helpSection{
 			{"effects", effectRows()},
-			{"dials", []helpRow{
-				{"/speed 1.25", "0.5x to 2x, the pitch stays the same"},
+			{"speed and volume", []helpRow{
+				{"/speed 1.25", "0.5x to 2x, same pitch"},
 				{"/volume 80", "10 to 200"},
-				{"/fx off", "back to the original sound"},
+				{"/fx off", "back to the original"},
 			}},
 		},
-		outro: "all of it is on the ♪ sound button too.",
 	},
 	"help_queue": {
 		title: "queue + charts",
-		intro: "everyone can look, admins can rearrange.",
 		sections: []helpSection{
-			{"the queue", []helpRow{
-				{"/queue", "the full list with waiting time and buttons"},
-				{"/shuffle", "mixes up the order"},
+			{"queue", []helpRow{
+				{"/queue", "the list, with waiting time"},
+				{"/shuffle", "mix up the order"},
 				{"/move 5 1", "#5 becomes #1"},
-				{"/jump 3", "plays #3 right now, the others keep their place"},
-				{"/remove 2", "takes #2 out"},
-				{"/clear", "empties the queue, the current song plays on"},
-				{"/autoplay", "similar songs when the queue runs out"},
+				{"/jump 3", "play #3 right now"},
+				{"/remove 2", "take #2 out"},
+				{"/clear", "empty it"},
+				{"/autoplay", "similar songs when it ends"},
 			}},
-			{"the group's taste", []helpRow{
-				{"/top", "the most played songs as a poster · /top day, /top month"},
-				{"/history", "the last ten songs"},
-			}},
-			{"vote skip", []helpRow{
-				{"▸▸| or /skip", "turn it on in /settings: 3 members together can skip, and your own song you can skip alone"},
+			{"charts", []helpRow{
+				{"/top", "most played this week"},
+				{"/top day", "or /top month"},
+				{"/history", "tap a song to replay it"},
 			}},
 		},
 	},
 	"help_playlist": {
 		title: "playlists",
-		intro: "yours, and they work in every group i'm in.",
+		intro: "yours, in every group i'm in",
 		sections: []helpSection{
-			{"use them", []helpRow{
-				{"+ save", "on the player: adds the current song"},
-				{"/myplaylists", "all of yours with their ids"},
-				{"/play id", "plays the whole playlist"},
+			{"use", []helpRow{
+				{"+ save", "on the player, adds the song"},
+				{"/myplaylists", "all of yours, with ids"},
+				{"/play id", "plays the whole list"},
 				{"/playlistinfo id", "what's inside"},
 			}},
-			{"edit them", []helpRow{
-				{"/createplaylist name", "makes a new one"},
-				{"/addtoplaylist id link", "adds a song"},
-				{"/removefromplaylist id 2", "takes song #2 out"},
-				{"/deleteplaylist id", "deletes it"},
+			{"edit", []helpRow{
+				{"/createplaylist name", "a new one"},
+				{"/addtoplaylist id link", "add a song"},
+				{"/removefromplaylist id 2", "take #2 out"},
+				{"/deleteplaylist id", "delete it"},
 			}},
 		},
 	},
 	"help_owner": {
-		title: "for the group owner",
-		intro: "send /settings in your group. tap a value to change it, tap a name to see what it does.",
+		title: "group settings",
+		intro: "send /settings in your group",
 		sections: []helpSection{
-			{"in /settings", []helpRow{
+			{"what you can change", []helpRow{
 				{"who can /play", "everyone or admins"},
 				{"who can control", "everyone or admins"},
-				{"vote skip", "3 members can skip together"},
-				{"card style", "vinyl, poster, cinema, or a mix"},
-				{"autoplay", "never stop when the queue ends"},
-				{"silent mode", "music without player messages"},
-				{"delete commands", "cleans up the commands people send"},
-				{"delete my posts", "cleans up after me in 2 to 7 minutes"},
+				{"vote skip", "3 members skip together"},
+				{"card style", "vinyl, poster, cinema, mix"},
+				{"autoplay", "music never runs out"},
+				{"silent mode", "no player messages"},
+				{"delete commands", "keeps the chat clean"},
+				{"delete my posts", "after 2 to 7 minutes"},
 			}},
 		},
 	},
 	"help_devs": {
-		title: "for devs",
-		intro: "only for whoever runs this bot.",
+		title: "bot owner",
 		sections: []helpSection{
-			{"system", []helpRow{
-				{"/stats", "bot, server and database"},
-				{"/av", "every vc i'm in right now"},
-				{"/broadcast", "reply to a message to send it everywhere"},
+			{"only for you", []helpRow{
+				{"/stats", "bot, server, database"},
+				{"/av", "every active voice chat"},
+				{"/broadcast", "reply to a message to send it"},
+				{"/logger on", "song log in the log channel"},
 				{"/clearass", "resets every assistant"},
 				{"/leaveall", "leaves every group call"},
-				{"/logger on", "song log in the log channel"},
 			}},
 		},
 	},
@@ -200,60 +191,122 @@ func effectRows() []helpRow {
 
 func (p helpPage) html() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "<h3>%s</h3>\n<p>%s</p>\n", ui.Esc(p.title), ui.Esc(p.intro))
-	for i, s := range p.sections {
-		open := ""
-		if i == 0 {
-			open = " open"
-		}
-		fmt.Fprintf(&b, "<details%s><summary>%s</summary><table bordered striped>", open, ui.Esc(s.title))
-		for _, r := range s.rows {
-			fmt.Fprintf(&b, "<tr><td><code>%s</code></td><td>%s</td></tr>", ui.Esc(r[0]), ui.Esc(r[1]))
-		}
-		b.WriteString("</table></details>\n")
+	if p.intro != "" {
+		b.WriteString("<i>" + ui.Esc(p.intro) + "</i>\n\n")
 	}
-	if p.outro != "" {
-		b.WriteString("<p><i>" + ui.Esc(p.outro) + "</i></p>")
+	for i, s := range p.sections {
+		tag := "<blockquote>"
+		if i > 0 {
+			tag = "\n<blockquote expandable>"
+		}
+		b.WriteString(tag + "<b>" + ui.Esc(s.title) + "</b>")
+		for _, r := range s.rows {
+			fmt.Fprintf(&b, "\n<code>%s</code>  %s", ui.Esc(r[0]), ui.Esc(r[1]))
+		}
+		b.WriteString("</blockquote>")
 	}
 	return b.String()
 }
 
-func helpHomeHTML(name string) string {
-	return "<h3>the commands</h3>\n" +
-		"<p>hey " + ui.Esc(name) + ", pick a page below. the <b>/</b> button next to the message box lists the main ones.</p>\n" +
-		"<details open><summary>first time?</summary>" +
-		"<p><b>1</b> · add me to your group and make me admin</p>" +
-		"<p><b>2</b> · start a voice chat</p>" +
-		"<p><b>3</b> · send <code>/play song name</code></p>" +
-		"</details>"
+const commandsText = "<b>what do you want to do?</b>\n<i>tap a page, or type / in your group to see the list</i>"
+
+const setupText = "<blockquote><b>1</b>  add me to your group\n<b>2</b>  make me admin\n<b>3</b>  start a voice chat\n<b>4</b>  send <code>/play song name</code></blockquote>\n" +
+	"\n<i>i bring my own assistant into the call, that's the account you hear</i>"
+
+// screen is one page of the bot's menu: a picture (the /start banner when title is
+// empty), a caption and buttons.
+type screen struct {
+	title, text string
+	markup      *td.ReplyMarkupInlineKeyboard
+}
+
+// menuScreen builds a page from its button, or returns nil for an unknown one.
+func menuScreen(data, name, botName, username string, userID int64) *screen {
+	switch data {
+	case "help_back":
+		return &screen{"", welcomeText(name, botName), utils.HomeKeyboard(username)}
+	case "help_all":
+		return &screen{"commands", commandsText, utils.HelpMenuKeyboard(slices.Contains(config.DEVS, userID))}
+	case "help_setup":
+		return &screen{"first setup", setupText, utils.SetupKeyboard(username)}
+	case "help_mine":
+		return &screen{"my playlists", playlistsText(userID), utils.BackHelpMenuKeyboard()}
+	}
+	if page, ok := helpPages[data]; ok {
+		return &screen{page.title, page.html(), utils.BackHelpMenuKeyboard()}
+	}
+	return nil
+}
+
+// picture is the screen's image: the banner follows START_IMG when that is set.
+func (s *screen) picture(userID int64) (td.InputFile, error) {
+	if s.title == "" && config.StartImg != "" {
+		return &td.InputFileRemote{Id: config.StartImg}, nil
+	}
+	path, err := thumb.Picture(s.title, userID, filepath.Join(config.DownloadsDir, "cards"))
+	if err != nil {
+		return nil, err
+	}
+	return &td.InputFileLocal{Path: path}, nil
+}
+
+// send posts the screen as a new message.
+func (s *screen) send(c *td.Client, chatID, userID int64) error {
+	pic, err := s.picture(userID)
+	if err == nil {
+		_, err = c.SendPhoto(chatID, pic, &td.SendPhotoOpts{Caption: s.text, ParseMode: "HTML", ReplyMarkup: s.markup})
+	}
+	if err != nil { // never leave /start without an answer
+		c.Logger.Warn("menu picture failed", "page", s.title, "error", err)
+		text := s.text
+		if s.title != "" {
+			text = "<b>" + ui.Esc(s.title) + "</b>\n\n" + text
+		}
+		_, err = c.SendMessage(chatID, text, &td.SendMessageOpts{ParseMode: "HTML", DisableWebPagePreview: true, ReplyMarkup: s.markup})
+	}
+	return err
+}
+
+// show turns an existing menu message into this screen. Messages from older versions
+// had no picture and can't get one, so they are replaced.
+func (s *screen) show(c *td.Client, chatID, messageID, userID int64) error {
+	pic, err := s.picture(userID)
+	if err == nil {
+		var caption *td.FormattedText
+		if caption, err = c.ParseText(s.text, "HTML"); err == nil {
+			h := int32(thumb.StripH)
+			if s.title == "" {
+				h = thumb.H
+			}
+			_, err = c.EditMessageMedia(chatID, &td.InputMessagePhoto{
+				Caption: caption, Photo: &td.InputPhoto{Photo: pic, Width: thumb.W, Height: h},
+			}, messageID, &td.EditMessageMediaOpts{ReplyMarkup: s.markup})
+		}
+	}
+	if err == nil || strings.Contains(strings.ToLower(err.Error()), "not modified") {
+		return nil
+	}
+	c.Logger.Info("menu page sent again", "page", s.title, "error", err)
+	if err = s.send(c, chatID, userID); err != nil {
+		return err
+	}
+	return c.DeleteMessages(chatID, []int64{messageID}, &td.DeleteMessagesOpts{Revoke: true})
 }
 
 func helpCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
-	data := cb.DataString()
-
 	name := "there"
 	if user, err := c.GetUser(cb.SenderUserId); err == nil {
 		name = user.FirstName
 	}
-
-	var text, note string
-	markup := utils.BackHelpMenuKeyboard()
-	switch page, ok := helpPages[data]; {
-	case strings.Contains(data, "help_all"):
-		text, note, markup = helpHomeHTML(name), "commands", utils.HelpMenuKeyboard()
-	case strings.Contains(data, "help_back"):
-		text, note, markup = welcomeHTML(name, c.Me().FirstName), "home", utils.AddMeMarkup(c.Me().Usernames.EditableUsername)
-	case ok:
-		text, note = page.html(), page.title
-	default:
+	me := c.Me()
+	s := menuScreen(cb.DataString(), name, me.FirstName, me.Usernames.EditableUsername, cb.SenderUserId)
+	if s == nil {
 		_ = cb.Answer(c, "that page doesn't exist anymore, open /help again", &td.CallbackAnswerOpts{ShowAlert: true})
 		return nil
 	}
-
-	_ = cb.Answer(c, note, nil)
-	rich := &td.InputRichMessage{Source: &td.RichMessageSourceHtml{Text: text}}
-	if _, err := c.EditRichMessage(cb.ChatId, cb.MessageId, rich, &td.EditRichMessageOpts{ReplyMarkup: markup}); err != nil {
-		c.Logger.Warn("help page failed", "page", data, "error", err)
+	_ = cb.Answer(c, "", nil)
+	if err := s.show(c, cb.ChatId, cb.MessageId, cb.SenderUserId); err != nil {
+		c.Logger.Warn("help page failed", "page", s.title, "error", err)
 	}
 	return nil
 }

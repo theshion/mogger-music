@@ -10,10 +10,9 @@
 package bot
 
 import (
-	"ashokshau/tgmusic/internal/config"
+	"ashokshau/tgmusic/internal/ui"
 	"ashokshau/tgmusic/internal/utils"
 	"fmt"
-	"html"
 	"runtime"
 	"time"
 
@@ -52,61 +51,24 @@ func pingHandler(c *td.Client, m *td.Message) error {
 	return err
 }
 
-// welcomeHTML is the private-chat home screen (also used by the help menu's home button).
-func welcomeHTML(name, botName string) string {
-	return fmt.Sprintf(
-		"<img src=\"%s\"/>\n"+
-			"<h3>hey %s</h3>\n"+
-			"<p><b>%s</b> plays music and video in your group's voice chat.</p>\n"+
-			"<details open><summary>what you get</summary>"+
-			"<p>♪ a fresh card for every song, with its real waveform</p>"+
-			"<p>▸ a live player: seek, loop, lyrics, queue</p>"+
-			"<p>◂◂ nine sound effects, speed and volume</p>"+
-			"<p>≡ a weekly chart of what your group plays</p>"+
-			"</details>\n"+
-			"<p><i>youtube, spotify, jiosaavn, apple music, soundcloud &amp; more</i></p>\n"+
-			"<p>add me to your group, make me admin, start a voice chat and send <code>/play</code></p>",
-		config.StartImg,
-		html.EscapeString(name),
-		html.EscapeString(botName),
-	)
+// welcomeText is the caption under the /start picture in the bot's own chat.
+func welcomeText(name, botName string) string {
+	return "<b>hey " + ui.Esc(ui.Short(name, 40)) + "</b>\n" +
+		"i'm " + ui.Esc(botName) + ". add me to your group and i play whatever you ask for in the voice chat.\n\n" +
+		"<i>youtube · spotify · jiosaavn · apple music · soundcloud</i>"
 }
 
-func startHandler(c *td.Client, m *td.Message) error {
-	chatID := m.ChatId
-	go storeChatToDB(chatID)
-
-	deleteCmd(c, m)
-
-	if m.IsPrivate() {
-		richMessage := &td.InputRichMessage{
-			Source: &td.RichMessageSourceHtml{
-				Text: welcomeHTML(firstName(c, m), c.Me().FirstName),
-			},
+// menuHandler opens the menu: /start the home page, /help the commands.
+func menuHandler(page string) func(*td.Client, *td.Message) error {
+	return func(c *td.Client, m *td.Message) error {
+		go storeChatToDB(m.ChatId)
+		deleteCmd(c, m)
+		me := c.Me()
+		if page == "help_back" && !m.IsPrivate() {
+			_, err := m.ReplyText(c, fmt.Sprintf("●  <b>%s is up</b> · <code>%s</code>\n\n<blockquote><code>/play song</code>  the best match\n<code>/search song</code>  you pick</blockquote>",
+				ui.Esc(me.FirstName), getFormattedDuration(time.Since(startTime))), &td.SendMessageOpts{ParseMode: "HTML", ReplyMarkup: utils.SupportKeyboard()})
+			return err
 		}
-
-		_, err := m.ReplyRichMessage(c, richMessage, &td.SendMessageOpts{
-			ReplyMarkup: utils.AddMeMarkup(c.Me().Usernames.EditableUsername),
-		})
-
-		return err
+		return menuScreen(page, firstName(c, m), me.FirstName, me.Usernames.EditableUsername, m.SenderID()).send(c, m.ChatId, m.SenderID())
 	}
-
-	uptime := getFormattedDuration(time.Since(startTime))
-	htmlText := fmt.Sprintf(
-		"<h3>%s is up</h3>\n"+
-			"<p>online for <code>%s</code> · ready when you are</p>\n\n"+
-			"<p><code>/play song</code> plays the best match · <code>/search song</code> lets you pick</p>",
-		html.EscapeString(c.Me().FirstName),
-		uptime,
-	)
-
-	richMessage := &td.InputRichMessage{
-		Source: &td.RichMessageSourceHtml{
-			Text: htmlText,
-		},
-	}
-
-	_, err := m.ReplyRichMessage(c, richMessage, &td.SendMessageOpts{ReplyMarkup: utils.SupportKeyboard()})
-	return err
 }

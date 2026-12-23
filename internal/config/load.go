@@ -25,7 +25,6 @@ const (
 	defaultAPIURL        = "https://api.onegrab.fun"
 	defaultService       = "youtube"
 	defaultDownloadsDir  = "downloads"
-	defaultStartImage    = "https://raw.githubusercontent.com/theshion/mogger-music/main/assets/banner.jpg"
 	defaultMaxFileSize   = int64(500 * 1024 * 1024)
 	defaultSongDuration  = int32(3600)
 	defaultSessionType   = "pyrogram"
@@ -61,7 +60,7 @@ var (
 	AudioBitrate      = getEnvInt64("AUDIO_BITRATE", defaultAudioBitrate)
 	DownloadsDir      = getEnv("DOWNLOADS_DIR", defaultDownloadsDir)
 
-	StartImg = getEnv("START_IMG", defaultStartImage)
+	StartImg = os.Getenv("START_IMG") // empty: the built-in banner
 
 	// Mogger Music: send a picture card with every track (false = text only).
 	NowPlayingCards = getEnvBool("NOW_PLAYING_CARD", true)

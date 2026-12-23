@@ -34,7 +34,7 @@ var Presets = []Preset{
 		chain: "aecho=0.8:0.85:55:0.32,aecho=0.8:0.9:97:0.22", rate: 0.86},
 	{Key: "nightcore", Name: "nightcore", About: "faster and higher",
 		chain: "treble=g=1.5", rate: 1.2},
-	{Key: "8d", Name: "8d", About: "the song circles around you (headphones)",
+	{Key: "8d", Name: "8d", About: "circles around you, use headphones",
 		chain: "apulsator=hz=0.1:amount=0.9"},
 	{Key: "lofi", Name: "lofi", About: "warm, soft, a bit slower",
 		chain: "highpass=f=110,lowpass=f=4200,aecho=0.8:0.7:38:0.16", rate: 0.95},
@@ -44,7 +44,7 @@ var Presets = []Preset{
 		chain: "stereotools=mlev=0.04:slev=1.35"},
 	{Key: "crisp", Name: "crisp", About: "clearer voices and highs",
 		chain: "treble=g=5:f=4500,bass=g=2:f=90"},
-	{Key: "soft", Name: "soft", About: "evens out loud and quiet, for late nights",
+	{Key: "soft", Name: "soft", About: "evens out loud and quiet",
 		chain: "acompressor=threshold=0.09:ratio=6:attack=15:release=220:makeup=2,lowpass=f=9000"},
 }
 

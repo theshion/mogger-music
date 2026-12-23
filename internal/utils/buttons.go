@@ -48,15 +48,15 @@ var (
 )
 
 var CloseBtn = cb("✕ close", "vcplay_close", plain) // red is only for things that stop or delete
-var HomeBtn = cb("home", "help_back", primary)
+var HomeBtn = cb("home", "help_back", plain)
 var HelpBtn = cb("commands", "help_all", primary)
-var UserBtn = cb("everyone", "help_user", plain)
-var AdminBtn = cb("admins", "help_admin", plain)
-var OwnerBtn = cb("owner", "help_owner", plain)
-var DevsBtn = cb("devs", "help_devs", plain)
+var UserBtn = cb("play music", "help_user", plain)
+var AdminBtn = cb("controls", "help_admin", plain)
+var OwnerBtn = cb("group settings", "help_owner", plain)
+var DevsBtn = cb("bot owner", "help_devs", plain)
 var PlaylistBtn = cb("playlists", "help_playlist", plain)
-var ButtonsBtn = cb("player buttons", "help_buttons", plain)
-var SoundBtn = cb("sound + effects", "help_sound", plain)
+var ButtonsBtn = cb("player", "help_buttons", plain)
+var SoundBtn = cb("sound", "help_sound", plain)
 var QueueHelpBtn = cb("queue + charts", "help_queue", plain)
 
 func rows(r ...[]gotdbot.InlineKeyboardButton) *gotdbot.ReplyMarkupInlineKeyboard {
@@ -126,20 +126,42 @@ func SettingsKeyboard(v SettingsView) *gotdbot.ReplyMarkupInlineKeyboard {
 	)
 }
 
-func HelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
+// HelpMenuKeyboard is the list of help pages. The page for the bot's owner only shows
+// up for them.
+func HelpMenuKeyboard(dev bool) *gotdbot.ReplyMarkupInlineKeyboard {
+	last := []gotdbot.InlineKeyboardButton{OwnerBtn, cb("first setup", "help_setup", plain)}
+	var owner []gotdbot.InlineKeyboardButton
+	if dev {
+		owner = append(owner, DevsBtn)
+	}
 	return rows(
-		[]gotdbot.InlineKeyboardButton{UserBtn, AdminBtn},
-		[]gotdbot.InlineKeyboardButton{ButtonsBtn, SoundBtn},
+		[]gotdbot.InlineKeyboardButton{UserBtn, ButtonsBtn},
+		[]gotdbot.InlineKeyboardButton{AdminBtn, SoundBtn},
 		[]gotdbot.InlineKeyboardButton{QueueHelpBtn, PlaylistBtn},
-		[]gotdbot.InlineKeyboardButton{OwnerBtn, DevsBtn},
-		[]gotdbot.InlineKeyboardButton{HomeBtn, CloseBtn},
+		last,
+		owner,
+		[]gotdbot.InlineKeyboardButton{cb("‹ home", "help_back", primary), CloseBtn},
 	)
 }
 
 func BackHelpMenuKeyboard() *gotdbot.ReplyMarkupInlineKeyboard {
 	return rows(
-		[]gotdbot.InlineKeyboardButton{cb("‹ back", "help_all", primary), HomeBtn, CloseBtn},
+		[]gotdbot.InlineKeyboardButton{cb("‹ commands", "help_all", primary), HomeBtn},
 	)
+}
+
+// HomeKeyboard goes under the /start picture in the bot's own chat.
+func HomeKeyboard(username string) *gotdbot.ReplyMarkupInlineKeyboard {
+	return rows(
+		[]gotdbot.InlineKeyboardButton{addMe(username)},
+		[]gotdbot.InlineKeyboardButton{cb("commands", "help_all", plain), cb("first setup", "help_setup", plain)},
+		[]gotdbot.InlineKeyboardButton{cb("my playlists", "help_mine", plain), cb("sound", "help_sound", plain)},
+	)
+}
+
+// SetupKeyboard goes under the setup steps.
+func SetupKeyboard(username string) *gotdbot.ReplyMarkupInlineKeyboard {
+	return rows([]gotdbot.InlineKeyboardButton{addMe(username)}, BackHelpMenuKeyboard().Rows[0])
 }
 
 // Player is the state the panel shows.
@@ -281,14 +303,15 @@ func CloseMarkup() *gotdbot.ReplyMarkupInlineKeyboard {
 	return rows([]gotdbot.InlineKeyboardButton{CloseBtn})
 }
 
+// addMe opens Telegram's group picker and asks for the admin rights the bot needs.
+func addMe(username string) gotdbot.InlineKeyboardButton {
+	return url("+ add me to your group",
+		fmt.Sprintf("https://t.me/%s?startgroup=true&admin=invite_users+delete_messages+manage_video_chats", username), primary)
+}
+
 func AddMeMarkup(username string) *gotdbot.ReplyMarkupInlineKeyboard {
-	addMeBtn := url(
-		"+ add me to your gc",
-		fmt.Sprintf("https://t.me/%s?startgroup=true", username),
-		primary,
-	)
 	return rows(
-		[]gotdbot.InlineKeyboardButton{addMeBtn},
+		[]gotdbot.InlineKeyboardButton{addMe(username)},
 		[]gotdbot.InlineKeyboardButton{HelpBtn},
 	)
 }

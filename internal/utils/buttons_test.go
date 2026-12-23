@@ -68,7 +68,9 @@ func TestKeyboards(t *testing.T) {
 		t.Errorf("picks: %v", got)
 	}
 	checkKeyboard(t, "chart", ChartButtons("week"))
-	checkKeyboard(t, "help", HelpMenuKeyboard())
+	checkKeyboard(t, "help", HelpMenuKeyboard(true))
+	checkKeyboard(t, "home", HomeKeyboard("bot"))
+	checkKeyboard(t, "setup", SetupKeyboard("bot"))
 	checkKeyboard(t, "back", BackHelpMenuKeyboard())
 	checkKeyboard(t, "queued", QueueMarkup(strings.Repeat("x", 90)))
 	if got := EndedButtons().Rows[0][0].Text; got != "↺ play it again" {

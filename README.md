@@ -28,6 +28,7 @@ Har gaane ke saath ek **card** aata hai jiske rang gaane ke cover se aur wavefor
 - **Bina gap ke:** agla gaana pehle se download ho jaata hai.
 - **Session recap:** end mein kitne gaane, kitni der, aur sabse zyada picks kiske.
 - **Saaf awaaz:** ffmpeg headroom + limiter, taaki loud gaane na phaten.
+- **Naya private chat:** `/start` par photo, chhota text aur buttons; har help page ki apni title picture.
 - **Emoji nahi:** sirf ek-rang ke media symbols.
 
 <p align="center"><img src="assets/preview-chart.jpg" alt="group chart" width="300"></p>
@@ -90,7 +91,7 @@ Phir bot ko group mein admin banao ("Invite users" permission ke saath), voice c
 | `ENABLE_VPLAY` | `true` | `/vplay` (video) on/off |
 | `AUTO_LEAVE` | `true` | khaali VC se assistant nikal jaata hai |
 | `SONG_DURATION_LIMIT` | `3600` | ek gaana zyada se zyada kitne second ka ho |
-| `START_IMG` | repo ka banner | `/start` wali photo ka link |
+| `START_IMG` | — | `/start` par apni photo ka link. Khaali = built-in banner (5 rangon mein, har user ka apna) |
 | `COOKIES_URL` | — | YouTube block kare tab (sirf throwaway Google account ki cookies) |
 
 Baaki saari settings `sample.env` mein hain.

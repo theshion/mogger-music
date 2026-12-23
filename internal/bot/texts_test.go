@@ -3,6 +3,7 @@ package bot
 import (
 	"ashokshau/tgmusic/internal/fx"
 	"ashokshau/tgmusic/internal/utils"
+	"html"
 	"os"
 	"regexp"
 	"strings"
@@ -52,13 +53,22 @@ func TestHelpMatchesCommands(t *testing.T) {
 		}
 	}
 	for key, page := range helpPages {
-		html := page.html()
-		balanced(t, html)
-		check(key, html)
+		if page.title == "" {
+			t.Errorf("%s has no title", key)
+		}
 	}
-	balanced(t, helpHomeHTML("<x>"))
-	balanced(t, welcomeHTML("<x>", "Bot & co"))
-	check("home", helpHomeHTML("x")+welcomeHTML("x", "y"))
+	texts := map[string]string{"commands": commandsText, "setup": setupText, "home": welcomeText("<x>", "Bot & co")}
+	for key, page := range helpPages {
+		texts[key] = page.html()
+	}
+	for key, text := range texts {
+		balanced(t, text)
+		check(key, text)
+		plain := html.UnescapeString(regexp.MustCompile(`<[^>]+>`).ReplaceAllString(text, ""))
+		if n := len([]rune(plain)); n > 1000 {
+			t.Errorf("%s: %d characters, a caption holds 1024", key, n)
+		}
+	}
 	for _, list := range [][]td.BotCommand{groupCommands, privateCommands} {
 		for _, c := range list {
 			if !known[c.Command] || len(c.Description) > 40 {
@@ -80,11 +90,16 @@ func TestHelpMatchesCommands(t *testing.T) {
 			}
 		}
 	}
-	for _, row := range utils.HelpMenuKeyboard().Rows {
-		for _, b := range row {
-			data := string(b.Type.(*td.InlineKeyboardButtonTypeCallback).Data)
-			if _, ok := helpPages[data]; !ok && data != "help_back" && data != "vcplay_close" {
-				t.Errorf("no page for %s", data)
+	for _, kb := range []*td.ReplyMarkupInlineKeyboard{utils.HelpMenuKeyboard(true), utils.HomeKeyboard("b"), utils.SetupKeyboard("b"), utils.BackHelpMenuKeyboard()} {
+		for _, row := range kb.Rows {
+			for _, b := range row {
+				c, ok := b.Type.(*td.InlineKeyboardButtonTypeCallback)
+				if !ok || string(c.Data) == "vcplay_close" || string(c.Data) == "help_mine" { // needs the database
+					continue
+				}
+				if s := menuScreen(string(c.Data), "x", "y", "z", 1); s == nil || s.text == "" || s.markup == nil {
+					t.Errorf("no page for %s", c.Data)
+				}
 			}
 		}
 	}

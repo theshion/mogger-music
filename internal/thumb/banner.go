@@ -1,9 +1,11 @@
 /*
- * Mogger Music - welcome banner
+ * Mogger Music - pictures of the private chat
  * Part of Mogger Music, a modified TgMusicBot. Licensed under GNU GPL v3.
  *
- * The picture on the /start screen (assets/banner.jpg). Regenerate it with
- *   BANNER_OUT=assets go test ./internal/thumb -run TestBanner
+ * The /start banner and the title strips above the help pages: one flat colour, black
+ * type and a sound wave bent into a sun. There are five colourways, so people get
+ * their own. Regenerate the README's copy with
+ *   BANNER_OUT=$PWD/assets go test ./internal/thumb -run TestBanner
  */
 
 package thumb
@@ -11,63 +13,164 @@ package thumb
 import (
 	"image"
 	"image/color"
+	"image/jpeg"
 	"math"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"unicode"
 
 	xdraw "golang.org/x/image/draw"
 )
 
-// RenderBanner draws the welcome banner.
-func RenderBanner() *image.RGBA {
+// StripW and StripH are the size of a page strip: slim, to leave the screen to the text.
+const (
+	StripW = 1280
+	StripH = 400
+)
+
+type colorway struct{ bg, disc, mark color.NRGBA }
+
+var (
+	press     = rgba(14, 12, 16, 255)
+	colorways = []colorway{
+		{rgba(255, 96, 58, 255), rgba(255, 226, 190, 255), rgba(14, 12, 16, 255)},
+		{rgba(150, 134, 255, 255), rgba(212, 246, 92, 255), rgba(14, 12, 16, 255)},
+		{rgba(74, 218, 182, 255), rgba(255, 108, 76, 255), rgba(14, 12, 16, 255)},
+		{rgba(255, 200, 56, 255), rgba(92, 70, 255, 255), rgba(255, 255, 255, 255)},
+		{rgba(255, 138, 190, 255), rgba(14, 12, 16, 255), rgba(255, 138, 190, 255)},
+	}
+)
+
+// burst is a waveform around a circle: bars pointing outwards from radius r.
+type burst struct {
+	cx, cy, r, length, width float64
+	bars                     []float64 // 0..1
+}
+
+func (b burst) ColorModel() color.Model { return color.AlphaModel }
+func (b burst) Bounds() image.Rectangle {
+	k := b.r + b.length + 2
+	return image.Rect(int(b.cx-k), int(b.cy-k), int(b.cx+k)+1, int(b.cy+k)+1)
+}
+func (b burst) At(x, y int) color.Color {
+	dx, dy := float64(x)+0.5-b.cx, float64(y)+0.5-b.cy
+	d := math.Hypot(dx, dy)
+	if d < b.r-1 || d > b.r+b.length+1 {
+		return color.Alpha{}
+	}
+	step := 2 * math.Pi / float64(len(b.bars))
+	i := math.Round(math.Atan2(dy, dx) / step)
+	n := len(b.bars)
+	end := b.r + b.bars[((int(i)%n)+n)%n]*b.length
+	sin, cos := math.Sincos(i * step)
+	along, across := dx*cos+dy*sin, math.Abs(dy*cos-dx*sin)
+	half := b.width / 2
+	// Distance to a line with round ends.
+	over := max(b.r+half-along, along-(end-half), 0)
+	a := half + 0.5 - math.Hypot(over, across)
+	return color.Alpha{A: uint8(255 * min(max(a, 0), 1))}
+}
+
+// sunBars is the brand's own waveform: a few swells, always the same.
+func sunBars(n int) []float64 {
+	out := make([]float64, n)
+	for i := range out {
+		a := float64(i) / float64(n) * 2 * math.Pi
+		v := 0.46 + 0.20*math.Sin(3*a+0.7) + 0.14*math.Sin(7*a+2.1) + 0.12*math.Sin(23*a) + 0.08*math.Sin(41*a+1)
+		out[i] = min(max(v, 0.10), 1)
+	}
+	return out
+}
+
+// sun draws the bent waveform with its disc and a play sign.
+func sun(dst *image.RGBA, cx, cy, r, length float64, n int, w colorway) {
+	fill(dst, burst{cx, cy, r * 1.16, length, 2 * math.Pi * r * 1.16 / float64(n) * 0.60, sunBars(n)}, solid(press))
+	fill(dst, circle{cx, cy, r}, solid(w.disc))
+	drawIcon(dst, "play", cx, cy, r*0.36, w.mark)
+}
+
+func wayOf(seed int64) colorway {
+	return colorways[int(uint64(seed)%uint64(len(colorways)))]
+}
+
+// RenderBanner draws the /start picture; seed picks the colourway.
+func RenderBanner(seed int64) *image.RGBA {
 	fontMu.Lock()
 	defer fontMu.Unlock()
-
-	p := palette{defaultA, defaultB, defaultC, defaultB}
+	w := wayOf(seed)
 	dst := image.NewRGBA(image.Rect(0, 0, W, H))
-	xdraw.Draw(dst, dst.Bounds(), solid(ink), image.Point{}, xdraw.Src)
+	xdraw.Draw(dst, dst.Bounds(), solid(w.bg), image.Point{}, xdraw.Src)
+	sun(dst, 1034, 280, 152, 250, 84, w)
 
-	// Big soft aura blobs.
-	small := image.NewRGBA(image.Rect(0, 0, 128, 72))
-	fill(small, circle{104, 14, 38}, solid(withAlpha(p.a, 200)))
-	fill(small, circle{20, 66, 34}, solid(withAlpha(p.c, 150)))
-	fill(small, circle{70, 52, 22}, solid(withAlpha(p.b, 150)))
-	for i := 0; i < 4; i++ {
-		boxBlur(small, 7)
-	}
-	xdraw.CatmullRom.Scale(dst, dst.Bounds(), small, small.Bounds(), xdraw.Over, nil)
-	xdraw.Draw(dst, dst.Bounds(), solid(withAlpha(ink, 70)), image.Point{}, xdraw.Over)
-
-	// Floating vinyl on the right.
-	cx, cy := 1010.0, 330.0
-	shadow(dst, image.Rect(int(cx-210), int(cy-200), int(cx+210), int(cy+220)), 210, 40, withAlpha(p.b, 170))
-	fill(dst, circle{cx, cy, 210}, solid(rgba(18, 16, 28, 255)))
-	for r := 200.0; r > 90; r -= 14 {
-		ringAt(dst, cx, cy, r, withAlpha(white, 18))
-	}
-	fill(dst, circle{cx, cy, 84}, linear{image.Rect(int(cx-84), int(cy-84), int(cx+84), int(cy+84)), []color.NRGBA{p.a, p.b, p.c}, math.Pi / 4})
-	fill(dst, circle{cx, cy, 12}, solid(rgba(18, 16, 28, 255)))
-	labelFaces := stack(Display, 22)
-	lw := textWidth(labelFaces, "MM", 1)
-	drawText(dst, labelFaces, "MM", cx-lw/2, cy-26, solid(white), 1)
-
-	// Wordmark.
-	eqBig(dst, 90, 200, p)
-	big := stack(Display, 118)
-	drawText(dst, big, "MOGGER", 84, 352, linear{image.Rect(84, 240, 740, 352), []color.NRGBA{white, rgba(255, 220, 240, 255)}, 0}, -2)
-	drawText(dst, big, "MUSIC", 84, 482, linear{image.Rect(84, 370, 640, 482), []color.NRGBA{p.a, p.b, p.c}, 0}, -2)
-
-	tag := stack(Regular, 36)
-	drawText(dst, tag, "your gc's aux cord · music + video in the vc", 90, 556, solid(withAlpha(white, 210)), 0)
-
-	chipFaces := stack(Semi, 26)
-	x := 90.0
-	for _, chip := range []string{"/play", "/vplay", "/queue", "/skip"} {
-		w := textWidth(chipFaces, chip, 0.5) + 44
-		r := image.Rect(int(x), 600, int(x+w), 650)
-		fill(dst, roundRect{r, 25}, solid(withAlpha(white, 34)))
-		drawText(dst, chipFaces, chip, x+22, 634, solid(white), 0.5)
-		x += w + 14
-	}
+	drawText(dst, stack(Semi, 42), "music + video", 58, 92, solid(press), 0)
+	drawText(dst, stack(Semi, 42), "for your voice chat", 58, 144, solid(press), 0)
+	big := stack(Heavy, 176)
+	drawText(dst, big, "mogger", 48, 470, solid(press), -5)
+	drawText(dst, big, "music", 48, 654, solid(press), -5)
 	return dst
+}
+
+// RenderStrip draws the header of a page.
+func RenderStrip(title string, seed int64) *image.RGBA {
+	fontMu.Lock()
+	defer fontMu.Unlock()
+	w := wayOf(seed)
+	dst := image.NewRGBA(image.Rect(0, 0, StripW, StripH))
+	xdraw.Draw(dst, dst.Bounds(), solid(w.bg), image.Point{}, xdraw.Src)
+	sun(dst, 1090, 330, 122, 200, 72, w)
+	drawText(dst, stack(Semi, 40), "mogger music", 58, 88, solid(press), 0)
+	size := 150.0
+	for size > 80 && textWidth(stack(Heavy, size), title, -3) > 800 {
+		size -= 10
+	}
+	drawText(dst, stack(Heavy, size), title, 50, 346, solid(press), -3)
+	return dst
+}
+
+// Picture returns the file of the banner (empty title) or of a page strip. Files are
+// drawn once per colourway and then reused.
+func Picture(title string, seed int64, dir string) (string, error) {
+	name := "home"
+	if title != "" {
+		name = "page-" + strings.ToLower(strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return r
+			}
+			return -1
+		}, title))
+	}
+	path, err := filepath.Abs(filepath.Join(dir, "dm3-"+name+"-"+strconv.FormatUint(uint64(seed)%uint64(len(colorways)), 10)+".jpg"))
+	if err != nil {
+		return "", err
+	}
+	if _, err = os.Stat(path); err == nil {
+		return path, nil
+	}
+	if err = os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	img := RenderBanner(seed)
+	if title != "" {
+		img = RenderStrip(title, seed)
+	}
+	f, err := os.CreateTemp(dir, "dm_*.tmp")
+	if err != nil {
+		return "", err
+	}
+	err = jpeg.Encode(f, img, &jpeg.Options{Quality: 93})
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = os.Rename(f.Name(), path)
+	}
+	if err != nil {
+		_ = os.Remove(f.Name())
+		return "", err
+	}
+	return path, nil
 }
 
 func ringAt(dst *image.RGBA, cx, cy, r float64, c color.NRGBA) {
@@ -85,12 +188,4 @@ func ringAt(dst *image.RGBA, cx, cy, r float64, c color.NRGBA) {
 		}
 	}
 	xdraw.DrawMask(dst, b, solid(c), image.Point{}, mask, b.Min, xdraw.Over)
-}
-
-func eqBig(dst *image.RGBA, x, baseline int, p palette) {
-	heights := []int{26, 54, 38, 70, 46, 30, 58}
-	for i, h := range heights {
-		r := image.Rect(x+i*18, baseline-h, x+i*18+11, baseline)
-		fill(dst, roundRect{r, 5.5}, solid(blendStops([]color.NRGBA{p.a, p.b, p.c}, float64(i)/float64(len(heights)-1))))
-	}
 }
