@@ -381,7 +381,7 @@ func handleMultipleTracks(c *td.Client, who requester, updater *td.Message, trac
 		}
 		startLen = qLenAfter - len(tracksToAdd)
 		if startLen > 0 {
-			_ = calls.Calls.PlayNext(c, chatId)
+			_ = calls.Calls.Skip(c, chatId)
 			_ = c.DeleteMessages(chatId, []int64{updater.Id}, &td.DeleteMessagesOpts{Revoke: true})
 			return nil
 		}
@@ -452,7 +452,7 @@ func enqueueTrack(c *td.Client, updater *td.Message, chatId int64, saveCache *ut
 
 	if qLen > 1 {
 		if force {
-			_ = calls.Calls.PlayNext(c, chatId)
+			_ = calls.Calls.Skip(c, chatId)
 			_ = c.DeleteMessages(chatId, []int64{updater.Id}, &td.DeleteMessagesOpts{Revoke: true})
 			return true, nil
 		}

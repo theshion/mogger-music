@@ -36,6 +36,6 @@ func skipHandler(c *td.Client, m *td.Message) error {
 		_, _ = m.ReplyText(c, note, nil)
 		return nil
 	}
-	_ = calls.Calls.PlayNext(c, chatID, messaging.SilentCommand(m))
+	_ = calls.Calls.Skip(c, chatID, messaging.SilentCommand(m))
 	return nil
 }

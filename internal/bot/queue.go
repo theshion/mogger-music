@@ -163,6 +163,5 @@ func jumpHandler(c *td.Client, m *td.Message) error {
 		_, _ = m.ReplyText(c, "that number isn't in the /queue", nil)
 		return nil
 	}
-	cache.ChatCache.SetLoopCount(m.ChatId, 0)
-	return calls.Calls.PlayNext(c, m.ChatId, messaging.SilentCommand(m))
+	return calls.Calls.Skip(c, m.ChatId, messaging.SilentCommand(m))
 }

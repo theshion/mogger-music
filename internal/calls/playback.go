@@ -207,6 +207,13 @@ func (c *TelegramCalls) prepareTrackDownload(bot *td.Client, song *utils.PlayerC
 	return err
 }
 
+// Skip leaves the current song even when it is on repeat. PlayNext is for a song that
+// ended by itself, where repeating is what the loop is for.
+func (c *TelegramCalls) Skip(bot *td.Client, chatID int64, quiet ...bool) error {
+	cache.ChatCache.SetLoopCount(chatID, 0)
+	return c.PlayNext(bot, chatID, quiet...)
+}
+
 func (c *TelegramCalls) PlayNext(bot *td.Client, chatID int64, quiet ...bool) error {
 	loop := cache.ChatCache.GetLoopCount(chatID)
 	if loop > 0 {
@@ -256,7 +263,7 @@ func (c *TelegramCalls) playTrack(bot *td.Client, chatID int64, song *utils.Play
 // PlayTrackWithMessage starts the queued track using an existing progress message.
 func (c *TelegramCalls) PlayTrackWithMessage(bot *td.Client, reply *td.Message, chatID int64, song *utils.PlayerCache, quiet ...bool) error {
 	if err := c.prepareTrackDownload(bot, song, reply); err != nil {
-		return c.PlayNext(bot, chatID, quiet...)
+		return c.Skip(bot, chatID, quiet...)
 	}
 
 	if err := c.PlayMedia(bot, chatID, song.FilePath, song.IsVideo); err != nil {

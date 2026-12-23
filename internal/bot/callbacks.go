@@ -132,7 +132,7 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 
 	case data == "play_skip":
 		_ = cb.Answer(c, "▸▸| skipped", nil)
-		if err := calls.Calls.PlayNext(c, chatID); err != nil {
+		if err := calls.Calls.Skip(c, chatID); err != nil {
 			c.Logger.Warn("skip failed", "error", err)
 		}
 		return nil
@@ -201,7 +201,7 @@ func playCallbackHandler(c *td.Client, cb *td.UpdateNewCallbackQuery) error {
 		}
 
 		_ = cb.Answer(c, "▸ playing it now", nil)
-		if err = calls.Calls.PlayNext(c, chatID); err != nil {
+		if err = calls.Calls.Skip(c, chatID); err != nil {
 			c.Logger.Warn("play now failed", "error", err)
 			return nil
 		}
